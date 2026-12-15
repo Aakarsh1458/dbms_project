@@ -1,0 +1,545 @@
+{
+  "info": {
+    "name": "NBA Front Office",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "serverUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "player_id",
+      "value": "990000001"
+    },
+    {
+      "key": "team_id",
+      "value": "1"
+    },
+    {
+      "key": "contract_id",
+      "value": "1"
+    },
+    {
+      "key": "trade_id",
+      "value": "1"
+    },
+    {
+      "key": "pick_id",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "League",
+      "item": [
+        {
+          "name": "GET /api/v1/seasons",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/seasons",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/dashboard",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Teams",
+      "item": [
+        {
+          "name": "GET /api/v1/teams",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/teams",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/teams/{team_id}",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/teams/{{team_id}}",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/teams/{team_id}/roster",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/teams/{{team_id}}/roster",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/teams/{team_id}/payroll",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/teams/{{team_id}}/payroll",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/teams/{team_id}/contracts",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/teams/{{team_id}}/contracts",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/teams/{team_id}/draft-picks",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/teams/{{team_id}}/draft-picks",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/teams/{team_id}/trades",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/teams/{{team_id}}/trades",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Players",
+      "item": [
+        {
+          "name": "GET /api/v1/players",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/players",
+            "description": ""
+          }
+        },
+        {
+          "name": "POST /api/v1/players",
+          "request": {
+            "method": "POST",
+            "url": "{{serverUrl}}/api/v1/players",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": 990000001,\n  \"name\": \"Synthetic Test Guard\",\n  \"position\": \"G\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /api/v1/players/{player_id}",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/players/{{player_id}}",
+            "description": ""
+          }
+        },
+        {
+          "name": "PUT /api/v1/players/{player_id}",
+          "request": {
+            "method": "PUT",
+            "url": "{{serverUrl}}/api/v1/players/{{player_id}}",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Synthetic Test Guard\",\n  \"position\": \"F\"\n}"
+            }
+          }
+        },
+        {
+          "name": "PATCH /api/v1/players/{player_id}",
+          "request": {
+            "method": "PATCH",
+            "url": "{{serverUrl}}/api/v1/players/{{player_id}}",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"position\": \"F\"\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /api/v1/players/{player_id}",
+          "request": {
+            "method": "DELETE",
+            "url": "{{serverUrl}}/api/v1/players/{{player_id}}",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/players/{player_id}/contracts",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/players/{{player_id}}/contracts",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/players/{player_id}/history",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/players/{{player_id}}/history",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/players/{player_id}/statistics",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/players/{{player_id}}/statistics",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Contracts",
+      "item": [
+        {
+          "name": "GET /api/v1/contracts",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/contracts",
+            "description": ""
+          }
+        },
+        {
+          "name": "POST /api/v1/contracts",
+          "request": {
+            "method": "POST",
+            "url": "{{serverUrl}}/api/v1/contracts",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"player_id\": 990000001,\n  \"signing_team_id\": 1,\n  \"start_date\": \"2026-07-01\",\n  \"end_date\": \"2027-06-30\",\n  \"source\": \"Synthetic test example\",\n  \"retrieved_on\": \"2026-12-15\",\n  \"salaries\": [\n    {\n      \"season_id\": 2026,\n      \"salary\": \"25000.00\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /api/v1/contracts/{contract_id}",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/contracts/{{contract_id}}",
+            "description": ""
+          }
+        },
+        {
+          "name": "PATCH /api/v1/contracts/{contract_id}",
+          "request": {
+            "method": "PATCH",
+            "url": "{{serverUrl}}/api/v1/contracts/{{contract_id}}",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"free_agency_type\": \"UFA\"\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /api/v1/contracts/{contract_id}",
+          "request": {
+            "method": "DELETE",
+            "url": "{{serverUrl}}/api/v1/contracts/{{contract_id}}",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Free agency",
+      "item": [
+        {
+          "name": "GET /api/v1/contracts/expiring",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/contracts/expiring",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/free-agents",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/free-agents",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/free-agents/upcoming",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/free-agents/upcoming",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Draft assets",
+      "item": [
+        {
+          "name": "GET /api/v1/draft-picks",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/draft-picks",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/draft-picks/{pick_id}",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/draft-picks/{{pick_id}}",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "GET /api/v1/reports/cap-space",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/reports/cap-space",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/reports/payroll",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/reports/payroll",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/reports/roster-composition",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/reports/roster-composition",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/reports/positions",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/reports/positions",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/reports/salaries",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/reports/salaries",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/reports/above-average-salaries",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/reports/above-average-salaries",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/reports/above-average",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/reports/above-average",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/reports/trade-history",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/reports/trade-history",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /api/v1/reports/contract-expiry",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/reports/contract-expiry",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Trades",
+      "item": [
+        {
+          "name": "GET /api/v1/trades",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/trades",
+            "description": ""
+          }
+        },
+        {
+          "name": "POST /api/v1/trades",
+          "request": {
+            "method": "POST",
+            "url": "{{serverUrl}}/api/v1/trades",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"season_id\": 2026,\n  \"players\": [\n    {\n      \"asset_id\": 990000001,\n      \"from_team_id\": 1,\n      \"to_team_id\": 2\n    }\n  ],\n  \"picks\": []\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/v1/trades/validate",
+          "request": {
+            "method": "POST",
+            "url": "{{serverUrl}}/api/v1/trades/validate",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"season_id\": 2026,\n  \"players\": [\n    {\n      \"asset_id\": 990000001,\n      \"from_team_id\": 1,\n      \"to_team_id\": 2\n    }\n  ],\n  \"picks\": []\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/v1/trades/preview",
+          "request": {
+            "method": "POST",
+            "url": "{{serverUrl}}/api/v1/trades/preview",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"season_id\": 2026,\n  \"players\": [\n    {\n      \"asset_id\": 990000001,\n      \"from_team_id\": 1,\n      \"to_team_id\": 2\n    }\n  ],\n  \"picks\": []\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/v1/trades/execute",
+          "request": {
+            "method": "POST",
+            "url": "{{serverUrl}}/api/v1/trades/execute",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"season_id\": 2026,\n  \"players\": [\n    {\n      \"asset_id\": 990000001,\n      \"from_team_id\": 1,\n      \"to_team_id\": 2\n    }\n  ],\n  \"picks\": []\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /api/v1/trades/{trade_id}",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/api/v1/trades/{{trade_id}}",
+            "description": ""
+          }
+        },
+        {
+          "name": "POST /api/v1/trades/{trade_id}/execute",
+          "request": {
+            "method": "POST",
+            "url": "{{serverUrl}}/api/v1/trades/{{trade_id}}/execute",
+            "description": ""
+          }
+        },
+        {
+          "name": "POST /api/v1/trades/{trade_id}/cancel",
+          "request": {
+            "method": "POST",
+            "url": "{{serverUrl}}/api/v1/trades/{{trade_id}}/cancel",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "System",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/health",
+            "description": ""
+          }
+        },
+        {
+          "name": "GET /ready",
+          "request": {
+            "method": "GET",
+            "url": "{{serverUrl}}/ready",
+            "description": ""
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -2,77 +2,56 @@
   "openapi": "3.1.0",
   "info": {
     "title": "NBA Front Office",
-    "version": "0.1.0"
+    "description": "Local roster, payroll and classroom trade simulator.",
+    "version": "0.2.0"
   },
   "paths": {
-    "/health": {
-      "get": {
-        "summary": "Health",
-        "operationId": "health_health_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/teams": {
-      "get": {
-        "summary": "Teams",
-        "operationId": "teams_api_v1_teams_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/seasons": {
       "get": {
-        "summary": "Seasons",
-        "operationId": "seasons_api_v1_seasons_get",
+        "tags": [
+          "League"
+        ],
+        "summary": "List Seasons",
+        "operationId": "list_seasons_api_v1_seasons_get",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SeasonOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Seasons Api V1 Seasons Get"
+                }
               }
             }
           }
         }
       }
     },
-    "/api/v1/teams/{team_id}/roster": {
+    "/api/v1/dashboard": {
       "get": {
-        "summary": "Roster",
-        "operationId": "roster_api_v1_teams__team_id__roster_get",
+        "tags": [
+          "League"
+        ],
+        "summary": "Dashboard",
+        "operationId": "dashboard_api_v1_dashboard_get",
         "parameters": [
-          {
-            "name": "team_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Team Id"
-            }
-          },
           {
             "name": "season",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": "integer",
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "Season"
             }
           }
@@ -82,7 +61,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
               }
             }
           },
@@ -99,11 +80,46 @@
         }
       }
     },
-    "/api/v1/players": {
+    "/api/v1/teams": {
       "get": {
-        "summary": "Players",
-        "operationId": "players_api_v1_players_get",
+        "tags": [
+          "Teams"
+        ],
+        "summary": "List Teams",
+        "operationId": "list_teams_api_v1_teams_get",
         "parameters": [
+          {
+            "name": "conference",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Conference"
+            }
+          },
+          {
+            "name": "division",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Division"
+            }
+          },
           {
             "name": "search",
             "in": "query",
@@ -143,7 +159,484 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TeamOut"
+                  },
+                  "title": "Response List Teams Api V1 Teams Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{team_id}": {
+      "get": {
+        "tags": [
+          "Teams"
+        ],
+        "summary": "Get Team",
+        "operationId": "get_team_api_v1_teams__team_id__get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{team_id}/roster": {
+      "get": {
+        "tags": [
+          "Teams"
+        ],
+        "summary": "Team Roster",
+        "operationId": "team_roster_api_v1_teams__team_id__roster_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "season",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RosterOut"
+                  },
+                  "title": "Response Team Roster Api V1 Teams  Team Id  Roster Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{team_id}/payroll": {
+      "get": {
+        "tags": [
+          "Teams"
+        ],
+        "summary": "Team Payroll",
+        "operationId": "team_payroll_api_v1_teams__team_id__payroll_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "season",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payroll"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{team_id}/contracts": {
+      "get": {
+        "tags": [
+          "Teams"
+        ],
+        "summary": "Team Contracts",
+        "operationId": "team_contracts_api_v1_teams__team_id__contracts_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContractOut"
+                  },
+                  "title": "Response Team Contracts Api V1 Teams  Team Id  Contracts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{team_id}/draft-picks": {
+      "get": {
+        "tags": [
+          "Teams"
+        ],
+        "summary": "Team Picks",
+        "operationId": "team_picks_api_v1_teams__team_id__draft_picks_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PickOut"
+                  },
+                  "title": "Response Team Picks Api V1 Teams  Team Id  Draft Picks Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{team_id}/trades": {
+      "get": {
+        "tags": [
+          "Teams"
+        ],
+        "summary": "Team Trades",
+        "operationId": "team_trades_api_v1_teams__team_id__trades_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TradeRow"
+                  },
+                  "title": "Response Team Trades Api V1 Teams  Team Id  Trades Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/players": {
+      "get": {
+        "tags": [
+          "Players"
+        ],
+        "summary": "List Players",
+        "operationId": "list_players_api_v1_players_get",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Search"
+            }
+          },
+          {
+            "name": "position",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Position"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "name",
+                "-name",
+                "id"
+              ],
+              "type": "string",
+              "default": "name",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlayerOut"
+                  },
+                  "title": "Response List Players Api V1 Players Get"
+                }
               }
             }
           },
@@ -160,6 +653,9 @@
         }
       },
       "post": {
+        "tags": [
+          "Players"
+        ],
         "summary": "Create Player",
         "operationId": "create_player_api_v1_players_post",
         "requestBody": {
@@ -177,7 +673,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Saved"
+                }
               }
             }
           },
@@ -196,8 +694,11 @@
     },
     "/api/v1/players/{player_id}": {
       "get": {
-        "summary": "Player",
-        "operationId": "player_api_v1_players__player_id__get",
+        "tags": [
+          "Players"
+        ],
+        "summary": "Get Player",
+        "operationId": "get_player_api_v1_players__player_id__get",
         "parameters": [
           {
             "name": "player_id",
@@ -214,7 +715,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerDetail"
+                }
               }
             }
           },
@@ -231,8 +734,12 @@
         }
       },
       "put": {
-        "summary": "Update Player",
-        "operationId": "update_player_api_v1_players__player_id__put",
+        "tags": [
+          "Players"
+        ],
+        "summary": "Put Player",
+        "operationId": "put_player_api_v1_players__player_id__put",
+        "deprecated": true,
         "parameters": [
           {
             "name": "player_id",
@@ -249,7 +756,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PlayerUpdate"
+                "$ref": "#/components/schemas/PlayerFields"
               }
             }
           }
@@ -259,7 +766,59 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Saved"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Players"
+        ],
+        "summary": "Patch Player",
+        "operationId": "patch_player_api_v1_players__player_id__patch",
+        "parameters": [
+          {
+            "name": "player_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Player Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayerPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saved"
+                }
               }
             }
           },
@@ -276,6 +835,9 @@
         }
       },
       "delete": {
+        "tags": [
+          "Players"
+        ],
         "summary": "Delete Player",
         "operationId": "delete_player_api_v1_players__player_id__delete",
         "parameters": [
@@ -294,7 +856,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
               }
             }
           },
@@ -311,18 +875,44 @@
         }
       }
     },
-    "/api/v1/reports/payroll": {
+    "/api/v1/players/{player_id}/contracts": {
       "get": {
-        "summary": "Payroll",
-        "operationId": "payroll_api_v1_reports_payroll_get",
+        "tags": [
+          "Players"
+        ],
+        "summary": "Player Contracts",
+        "operationId": "player_contracts_api_v1_players__player_id__contracts_get",
         "parameters": [
           {
-            "name": "season",
-            "in": "query",
+            "name": "player_id",
+            "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Season"
+              "title": "Player Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
             }
           }
         ],
@@ -331,7 +921,13 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContractOut"
+                  },
+                  "title": "Response Player Contracts Api V1 Players  Player Id  Contracts Get"
+                }
               }
             }
           },
@@ -348,18 +944,21 @@
         }
       }
     },
-    "/api/v1/reports/positions": {
+    "/api/v1/players/{player_id}/history": {
       "get": {
-        "summary": "Positions",
-        "operationId": "positions_api_v1_reports_positions_get",
+        "tags": [
+          "Players"
+        ],
+        "summary": "Player History",
+        "operationId": "player_history_api_v1_players__player_id__history_get",
         "parameters": [
           {
-            "name": "season",
-            "in": "query",
+            "name": "player_id",
+            "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Season"
+              "title": "Player Id"
             }
           }
         ],
@@ -368,7 +967,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerHistory"
+                }
               }
             }
           },
@@ -385,18 +986,21 @@
         }
       }
     },
-    "/api/v1/reports/salaries": {
+    "/api/v1/players/{player_id}/statistics": {
       "get": {
-        "summary": "Salaries",
-        "operationId": "salaries_api_v1_reports_salaries_get",
+        "tags": [
+          "Players"
+        ],
+        "summary": "Player Stats",
+        "operationId": "player_stats_api_v1_players__player_id__statistics_get",
         "parameters": [
           {
-            "name": "season",
-            "in": "query",
+            "name": "player_id",
+            "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Season"
+              "title": "Player Id"
             }
           }
         ],
@@ -405,7 +1009,13 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlayerStatisticsOut"
+                  },
+                  "title": "Response Player Stats Api V1 Players  Player Id  Statistics Get"
+                }
               }
             }
           },
@@ -422,18 +1032,67 @@
         }
       }
     },
-    "/api/v1/reports/above-average": {
+    "/api/v1/contracts": {
       "get": {
-        "summary": "Above Average",
-        "operationId": "above_average_api_v1_reports_above_average_get",
+        "tags": [
+          "Contracts"
+        ],
+        "summary": "List Contracts",
+        "operationId": "list_contracts_api_v1_contracts_get",
         "parameters": [
           {
-            "name": "season",
+            "name": "player_id",
             "in": "query",
-            "required": true,
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Player Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
             "schema": {
               "type": "integer",
-              "title": "Season"
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
             }
           }
         ],
@@ -442,7 +1101,261 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContractOut"
+                  },
+                  "title": "Response List Contracts Api V1 Contracts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Contracts"
+        ],
+        "summary": "Create Contract",
+        "operationId": "create_contract_api_v1_contracts_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContractIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contracts/expiring": {
+      "get": {
+        "tags": [
+          "Free agency"
+        ],
+        "summary": "Expiring",
+        "operationId": "expiring_api_v1_contracts_expiring_get",
+        "parameters": [
+          {
+            "name": "through",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Through"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContractExpiry"
+                  },
+                  "title": "Response Expiring Api V1 Contracts Expiring Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contracts/{contract_id}": {
+      "get": {
+        "tags": [
+          "Contracts"
+        ],
+        "summary": "Get Contract",
+        "operationId": "get_contract_api_v1_contracts__contract_id__get",
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Contract Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Contracts"
+        ],
+        "summary": "Patch Contract",
+        "operationId": "patch_contract_api_v1_contracts__contract_id__patch",
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Contract Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContractPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Contracts"
+        ],
+        "summary": "Delete Contract",
+        "operationId": "delete_contract_api_v1_contracts__contract_id__delete",
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Contract Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
               }
             }
           },
@@ -461,8 +1374,11 @@
     },
     "/api/v1/draft-picks": {
       "get": {
-        "summary": "Picks",
-        "operationId": "picks_api_v1_draft_picks_get",
+        "tags": [
+          "Draft assets"
+        ],
+        "summary": "List Picks",
+        "operationId": "list_picks_api_v1_draft_picks_get",
         "parameters": [
           {
             "name": "team_id",
@@ -479,6 +1395,45 @@
               ],
               "title": "Team Id"
             }
+          },
+          {
+            "name": "draft_year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Draft Year"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
           }
         ],
         "responses": {
@@ -486,7 +1441,752 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PickOut"
+                  },
+                  "title": "Response List Picks Api V1 Draft Picks Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/draft-picks/{pick_id}": {
+      "get": {
+        "tags": [
+          "Draft assets"
+        ],
+        "summary": "Get Pick",
+        "operationId": "get_pick_api_v1_draft_picks__pick_id__get",
+        "parameters": [
+          {
+            "name": "pick_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Pick Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/free-agents": {
+      "get": {
+        "tags": [
+          "Free agency"
+        ],
+        "summary": "Free Agents",
+        "operationId": "free_agents_api_v1_free_agents_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "season",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FreeAgent"
+                  },
+                  "title": "Response Free Agents Api V1 Free Agents Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/free-agents/upcoming": {
+      "get": {
+        "tags": [
+          "Free agency"
+        ],
+        "summary": "Upcoming",
+        "operationId": "upcoming_api_v1_free_agents_upcoming_get",
+        "parameters": [
+          {
+            "name": "through",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Through"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContractExpiry"
+                  },
+                  "title": "Response Upcoming Api V1 Free Agents Upcoming Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/cap-space": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Payroll",
+        "operationId": "payroll_api_v1_reports_cap_space_get",
+        "parameters": [
+          {
+            "name": "season",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Payroll"
+                  },
+                  "title": "Response Payroll Api V1 Reports Cap Space Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/payroll": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Payroll",
+        "operationId": "payroll_api_v1_reports_payroll_get",
+        "parameters": [
+          {
+            "name": "season",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Payroll"
+                  },
+                  "title": "Response Payroll Api V1 Reports Payroll Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/roster-composition": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Positions",
+        "operationId": "positions_api_v1_reports_roster_composition_get",
+        "parameters": [
+          {
+            "name": "season",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RosterComposition"
+                  },
+                  "title": "Response Positions Api V1 Reports Roster Composition Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/positions": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Positions",
+        "operationId": "positions_api_v1_reports_positions_get",
+        "deprecated": true,
+        "parameters": [
+          {
+            "name": "season",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RosterComposition"
+                  },
+                  "title": "Response Positions Api V1 Reports Positions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/salaries": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Salaries",
+        "operationId": "salaries_api_v1_reports_salaries_get",
+        "parameters": [
+          {
+            "name": "season",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalarySummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/above-average-salaries": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Above Average",
+        "operationId": "above_average_api_v1_reports_above_average_salaries_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "season",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PaidPlayer"
+                  },
+                  "title": "Response Above Average Api V1 Reports Above Average Salaries Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/above-average": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Above Average",
+        "operationId": "above_average_api_v1_reports_above_average_get",
+        "deprecated": true,
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "season",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PaidPlayer"
+                  },
+                  "title": "Response Above Average Api V1 Reports Above Average Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/trade-history": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Trade History",
+        "operationId": "trade_history_api_v1_reports_trade_history_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "season",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TradeReport"
+                  },
+                  "title": "Response Trade History Api V1 Reports Trade History Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/contract-expiry": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Contract Expiry",
+        "operationId": "contract_expiry_api_v1_reports_contract_expiry_get",
+        "parameters": [
+          {
+            "name": "season",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContractExpiry"
+                  },
+                  "title": "Response Contract Expiry Api V1 Reports Contract Expiry Get"
+                }
               }
             }
           },
@@ -505,14 +2205,175 @@
     },
     "/api/v1/trades": {
       "get": {
+        "tags": [
+          "Trades"
+        ],
         "summary": "Trades",
         "operationId": "trades_api_v1_trades_get",
+        "parameters": [
+          {
+            "name": "season",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "proposed",
+                    "completed",
+                    "cancelled"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TradeDetail"
+                  },
+                  "title": "Response Trades Api V1 Trades Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Trades"
+        ],
+        "summary": "Propose",
+        "operationId": "propose_api_v1_trades_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TradeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/trades/validate": {
+      "post": {
+        "tags": [
+          "Trades"
+        ],
+        "summary": "Preview",
+        "operationId": "preview_api_v1_trades_validate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TradeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradePreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -521,6 +2382,9 @@
     },
     "/api/v1/trades/preview": {
       "post": {
+        "tags": [
+          "Trades"
+        ],
         "summary": "Preview",
         "operationId": "preview_api_v1_trades_preview_post",
         "requestBody": {
@@ -538,7 +2402,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TradePreview"
+                }
               }
             }
           },
@@ -557,8 +2423,11 @@
     },
     "/api/v1/trades/execute": {
       "post": {
-        "summary": "Execute",
-        "operationId": "execute_api_v1_trades_execute_post",
+        "tags": [
+          "Trades"
+        ],
+        "summary": "Legacy Execute",
+        "operationId": "legacy_execute_api_v1_trades_execute_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -574,7 +2443,52 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/LegacyExecution"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/api/v1/trades/{trade_id}": {
+      "get": {
+        "tags": [
+          "Trades"
+        ],
+        "summary": "Get Trade",
+        "operationId": "get_trade_api_v1_trades__trade_id__get",
+        "parameters": [
+          {
+            "name": "trade_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Trade Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeDetail"
+                }
               }
             }
           },
@@ -590,10 +2504,575 @@
           }
         }
       }
+    },
+    "/api/v1/trades/{trade_id}/execute": {
+      "post": {
+        "tags": [
+          "Trades"
+        ],
+        "summary": "Execute",
+        "operationId": "execute_api_v1_trades__trade_id__execute_post",
+        "parameters": [
+          {
+            "name": "trade_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Trade Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/trades/{trade_id}/cancel": {
+      "post": {
+        "tags": [
+          "Trades"
+        ],
+        "summary": "Cancel",
+        "operationId": "cancel_api_v1_trades__trade_id__cancel_post",
+        "parameters": [
+          {
+            "name": "trade_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Trade Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Ready",
+        "operationId": "ready_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Ready Ready Get"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema unavailable"
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "ContractExpiry": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "player_id": {
+            "type": "integer",
+            "title": "Player Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "free_agency_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "UFA",
+                  "RFA"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Agency Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "player_id",
+          "name",
+          "end_date",
+          "free_agency_type"
+        ],
+        "title": "ContractExpiry"
+      },
+      "ContractIn": {
+        "properties": {
+          "signing_team_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Signing Team Id"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Source"
+          },
+          "retrieved_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Retrieved On"
+          },
+          "free_agency_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "UFA",
+                  "RFA"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Agency Type"
+          },
+          "player_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Player Id"
+          },
+          "salaries": {
+            "items": {
+              "$ref": "#/components/schemas/ContractSalaryIn-Input"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Salaries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "signing_team_id",
+          "start_date",
+          "end_date",
+          "source",
+          "retrieved_on",
+          "player_id"
+        ],
+        "title": "ContractIn"
+      },
+      "ContractOut": {
+        "properties": {
+          "signing_team_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Signing Team Id"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Source"
+          },
+          "retrieved_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Retrieved On"
+          },
+          "free_agency_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "UFA",
+                  "RFA"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Agency Type"
+          },
+          "player_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Player Id"
+          },
+          "salaries": {
+            "items": {
+              "$ref": "#/components/schemas/ContractSalaryIn-Output"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Salaries"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "signing_team_id",
+          "start_date",
+          "end_date",
+          "source",
+          "retrieved_on",
+          "player_id",
+          "id"
+        ],
+        "title": "ContractOut"
+      },
+      "ContractPatch": {
+        "properties": {
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "retrieved_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved On"
+          },
+          "free_agency_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "UFA",
+                  "RFA"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Agency Type"
+          },
+          "salaries": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ContractSalaryIn-Input"
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salaries"
+          }
+        },
+        "type": "object",
+        "title": "ContractPatch"
+      },
+      "ContractSalaryIn-Input": {
+        "properties": {
+          "season_id": {
+            "type": "integer",
+            "minimum": 1946.0,
+            "title": "Season Id"
+          },
+          "salary": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)"
+              }
+            ],
+            "title": "Salary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "season_id",
+          "salary"
+        ],
+        "title": "ContractSalaryIn"
+      },
+      "ContractSalaryIn-Output": {
+        "properties": {
+          "season_id": {
+            "type": "integer",
+            "minimum": 1946.0,
+            "title": "Season Id"
+          },
+          "salary": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
+            "title": "Salary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "season_id",
+          "salary"
+        ],
+        "title": "ContractSalaryIn"
+      },
+      "Dashboard": {
+        "properties": {
+          "season_id": {
+            "type": "integer",
+            "title": "Season Id"
+          },
+          "team_count": {
+            "type": "integer",
+            "title": "Team Count"
+          },
+          "player_count": {
+            "type": "integer",
+            "title": "Player Count"
+          },
+          "roster_count": {
+            "type": "integer",
+            "title": "Roster Count"
+          },
+          "average_salary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Salary"
+          },
+          "known_salary_count": {
+            "type": "integer",
+            "title": "Known Salary Count"
+          },
+          "payroll": {
+            "items": {
+              "$ref": "#/components/schemas/Payroll"
+            },
+            "type": "array",
+            "title": "Payroll"
+          },
+          "highest_paid": {
+            "items": {
+              "$ref": "#/components/schemas/PaidPlayer"
+            },
+            "type": "array",
+            "title": "Highest Paid"
+          },
+          "recent_trades": {
+            "items": {
+              "$ref": "#/components/schemas/TradeRow"
+            },
+            "type": "array",
+            "title": "Recent Trades"
+          }
+        },
+        "type": "object",
+        "required": [
+          "season_id",
+          "team_count",
+          "player_count",
+          "roster_count",
+          "average_salary",
+          "known_salary_count",
+          "payroll",
+          "highest_paid",
+          "recent_trades"
+        ],
+        "title": "Dashboard"
+      },
+      "Deleted": {
+        "properties": {
+          "deleted": {
+            "type": "integer",
+            "title": "Deleted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deleted"
+        ],
+        "title": "Deleted"
+      },
+      "FreeAgent": {
+        "properties": {
+          "contract_id": {
+            "type": "integer",
+            "title": "Contract Id"
+          },
+          "player_id": {
+            "type": "integer",
+            "title": "Player Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "free_agency_type": {
+            "type": "string",
+            "enum": [
+              "UFA",
+              "RFA"
+            ],
+            "title": "Free Agency Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "contract_id",
+          "player_id",
+          "name",
+          "end_date",
+          "free_agency_type"
+        ],
+        "title": "FreeAgent"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -606,6 +3085,96 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "LegacyExecution": {
+        "properties": {
+          "valid": {
+            "type": "boolean",
+            "title": "Valid"
+          },
+          "ownership_valid": {
+            "type": "boolean",
+            "title": "Ownership Valid"
+          },
+          "salary_data_complete": {
+            "type": "boolean",
+            "title": "Salary Data Complete"
+          },
+          "missing_salary_player_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Missing Salary Player Ids"
+          },
+          "known_salary_delta": {
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+            },
+            "type": "object",
+            "title": "Known Salary Delta"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/TradeTeamPreview"
+            },
+            "type": "array",
+            "title": "Teams"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/TradePreviewPlayer"
+            },
+            "type": "array",
+            "title": "Players"
+          },
+          "picks": {
+            "items": {
+              "$ref": "#/components/schemas/Move"
+            },
+            "type": "array",
+            "title": "Picks"
+          },
+          "violations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Violations"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "trade_id": {
+            "type": "integer",
+            "title": "Trade Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "valid",
+          "ownership_valid",
+          "salary_data_complete",
+          "missing_salary_player_ids",
+          "known_salary_delta",
+          "teams",
+          "players",
+          "picks",
+          "violations",
+          "warnings",
+          "note",
+          "trade_id"
+        ],
+        "title": "LegacyExecution"
       },
       "Move": {
         "properties": {
@@ -633,40 +3202,214 @@
         ],
         "title": "Move"
       },
-      "PlayerIn": {
+      "PaidPlayer": {
         "properties": {
-          "id": {
+          "player_id": {
             "type": "integer",
-            "exclusiveMinimum": 0.0,
-            "title": "Id"
+            "title": "Player Id"
+          },
+          "team_id": {
+            "type": "integer",
+            "title": "Team Id"
           },
           "name": {
             "type": "string",
-            "maxLength": 100,
-            "minLength": 1,
             "title": "Name"
           },
-          "position": {
+          "headshot_url": {
+            "type": "string",
+            "title": "Headshot Url"
+          },
+          "salary": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Salary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "team_id",
+          "name",
+          "headshot_url",
+          "salary"
+        ],
+        "title": "PaidPlayer"
+      },
+      "Payroll": {
+        "properties": {
+          "team_id": {
+            "type": "integer",
+            "title": "Team Id"
+          },
+          "season_id": {
+            "type": "integer",
+            "title": "Season Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "roster_size": {
+            "type": "integer",
+            "title": "Roster Size"
+          },
+          "known_salaries": {
+            "type": "integer",
+            "title": "Known Salaries"
+          },
+          "known_payroll": {
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 20
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Position"
+            "title": "Known Payroll"
+          },
+          "salary_cap": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salary Cap"
+          },
+          "luxury_tax": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Luxury Tax"
+          },
+          "first_apron": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Apron"
+          },
+          "second_apron": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Second Apron"
+          },
+          "simplified_cap_space": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Simplified Cap Space"
+          },
+          "cap_utilization_pct": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cap Utilization Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id",
+          "season_id",
+          "name",
+          "roster_size",
+          "known_salaries",
+          "known_payroll",
+          "salary_cap",
+          "luxury_tax",
+          "first_apron",
+          "second_apron",
+          "simplified_cap_space",
+          "cap_utilization_pct"
+        ],
+        "title": "Payroll"
+      },
+      "PickOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "draft_year": {
+            "type": "integer",
+            "title": "Draft Year"
+          },
+          "round_no": {
+            "type": "integer",
+            "title": "Round No"
+          },
+          "original_team_id": {
+            "type": "integer",
+            "title": "Original Team Id"
+          },
+          "real_team_id": {
+            "type": "integer",
+            "title": "Real Team Id"
+          },
+          "current_team_id": {
+            "type": "integer",
+            "title": "Current Team Id"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "retrieved_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Retrieved On"
           }
         },
         "type": "object",
         "required": [
           "id",
-          "name"
+          "draft_year",
+          "round_no",
+          "original_team_id",
+          "real_team_id",
+          "current_team_id",
+          "source",
+          "retrieved_on"
         ],
-        "title": "PlayerIn"
+        "title": "PickOut"
       },
-      "PlayerUpdate": {
+      "PlayerDetail": {
         "properties": {
           "name": {
             "type": "string",
@@ -685,18 +3428,1169 @@
               }
             ],
             "title": "Position"
+          },
+          "height_inches": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Inches"
+          },
+          "weight_lbs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Lbs"
+          },
+          "birth_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birth Date"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "draft_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1946.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Year"
+          },
+          "draft_round": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Round"
+          },
+          "draft_number": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Number"
+          },
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Id"
+          },
+          "headshot_url": {
+            "type": "string",
+            "title": "Headshot Url"
+          },
+          "memberships": {
+            "items": {
+              "$ref": "#/components/schemas/RosterMembershipOut"
+            },
+            "type": "array",
+            "title": "Memberships"
+          },
+          "contracts": {
+            "items": {
+              "$ref": "#/components/schemas/ContractOut"
+            },
+            "type": "array",
+            "title": "Contracts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "id",
+          "headshot_url",
+          "memberships",
+          "contracts"
+        ],
+        "title": "PlayerDetail"
+      },
+      "PlayerFields": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "height_inches": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Inches"
+          },
+          "weight_lbs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Lbs"
+          },
+          "birth_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birth Date"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "draft_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1946.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Year"
+          },
+          "draft_round": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Round"
+          },
+          "draft_number": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Number"
           }
         },
         "type": "object",
         "required": [
           "name"
         ],
-        "title": "PlayerUpdate"
+        "title": "PlayerFields"
+      },
+      "PlayerHistory": {
+        "properties": {
+          "real_memberships": {
+            "items": {
+              "$ref": "#/components/schemas/RosterMembershipOut"
+            },
+            "type": "array",
+            "title": "Real Memberships"
+          },
+          "simulated_moves": {
+            "items": {
+              "$ref": "#/components/schemas/SimulatedMove"
+            },
+            "type": "array",
+            "title": "Simulated Moves"
+          }
+        },
+        "type": "object",
+        "required": [
+          "real_memberships",
+          "simulated_moves"
+        ],
+        "title": "PlayerHistory"
+      },
+      "PlayerIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "height_inches": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Inches"
+          },
+          "weight_lbs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Lbs"
+          },
+          "birth_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birth Date"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "draft_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1946.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Year"
+          },
+          "draft_round": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Round"
+          },
+          "draft_number": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Number"
+          },
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "id"
+        ],
+        "title": "PlayerIn"
+      },
+      "PlayerOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "height_inches": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Inches"
+          },
+          "weight_lbs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Lbs"
+          },
+          "birth_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birth Date"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "draft_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1946.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Year"
+          },
+          "draft_round": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Round"
+          },
+          "draft_number": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Number"
+          },
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Id"
+          },
+          "headshot_url": {
+            "type": "string",
+            "title": "Headshot Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "id",
+          "headshot_url"
+        ],
+        "title": "PlayerOut"
+      },
+      "PlayerPatch": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "height_inches": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Inches"
+          },
+          "weight_lbs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Lbs"
+          },
+          "birth_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birth Date"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "draft_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1946.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Year"
+          },
+          "draft_round": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Round"
+          },
+          "draft_number": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Number"
+          }
+        },
+        "type": "object",
+        "title": "PlayerPatch"
+      },
+      "PlayerStatisticsOut": {
+        "properties": {
+          "player_id": {
+            "type": "integer",
+            "title": "Player Id"
+          },
+          "season_id": {
+            "type": "integer",
+            "title": "Season Id"
+          },
+          "games": {
+            "type": "integer",
+            "title": "Games"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "rebounds": {
+            "type": "integer",
+            "title": "Rebounds"
+          },
+          "assists": {
+            "type": "integer",
+            "title": "Assists"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "season_id",
+          "games",
+          "points",
+          "rebounds",
+          "assists"
+        ],
+        "title": "PlayerStatisticsOut"
+      },
+      "RosterComposition": {
+        "properties": {
+          "team_id": {
+            "type": "integer",
+            "title": "Team Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "player_count": {
+            "type": "integer",
+            "title": "Player Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id",
+          "name",
+          "position",
+          "player_count"
+        ],
+        "title": "RosterComposition"
+      },
+      "RosterMembershipOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "team_id": {
+            "type": "integer",
+            "title": "Team Id"
+          },
+          "season_id": {
+            "type": "integer",
+            "title": "Season Id"
+          },
+          "joined_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Joined On"
+          },
+          "left_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left On"
+          },
+          "jersey": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jersey"
+          },
+          "team_name": {
+            "type": "string",
+            "title": "Team Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "team_id",
+          "season_id",
+          "joined_on",
+          "left_on",
+          "jersey",
+          "team_name"
+        ],
+        "title": "RosterMembershipOut"
+      },
+      "RosterOut": {
+        "properties": {
+          "season_id": {
+            "type": "integer",
+            "title": "Season Id"
+          },
+          "team_id": {
+            "type": "integer",
+            "title": "Team Id"
+          },
+          "player_id": {
+            "type": "integer",
+            "title": "Player Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "jersey": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jersey"
+          },
+          "headshot_url": {
+            "type": "string",
+            "title": "Headshot Url"
+          },
+          "salary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "season_id",
+          "team_id",
+          "player_id",
+          "name",
+          "position",
+          "jersey",
+          "headshot_url",
+          "salary"
+        ],
+        "title": "RosterOut"
+      },
+      "SalarySummary": {
+        "properties": {
+          "known_count": {
+            "type": "integer",
+            "title": "Known Count"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum"
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum"
+          }
+        },
+        "type": "object",
+        "required": [
+          "known_count",
+          "total",
+          "average",
+          "minimum",
+          "maximum"
+        ],
+        "title": "SalarySummary"
+      },
+      "Saved": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "Saved"
+      },
+      "SeasonOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "roster_observed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roster Observed On"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "salary_cap": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salary Cap"
+          },
+          "luxury_tax": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Luxury Tax"
+          },
+          "first_apron": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Apron"
+          },
+          "second_apron": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Second Apron"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "retrieved_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "roster_observed_on",
+          "label",
+          "salary_cap",
+          "luxury_tax",
+          "first_apron",
+          "second_apron",
+          "source",
+          "retrieved_on"
+        ],
+        "title": "SeasonOut"
+      },
+      "SimulatedMove": {
+        "properties": {
+          "trade_id": {
+            "type": "integer",
+            "title": "Trade Id"
+          },
+          "season_id": {
+            "type": "integer",
+            "title": "Season Id"
+          },
+          "executed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Executed At"
+          },
+          "from_team_id": {
+            "type": "integer",
+            "title": "From Team Id"
+          },
+          "to_team_id": {
+            "type": "integer",
+            "title": "To Team Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trade_id",
+          "season_id",
+          "executed_at",
+          "from_team_id",
+          "to_team_id"
+        ],
+        "title": "SimulatedMove"
+      },
+      "TeamOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "abbreviation": {
+            "type": "string",
+            "title": "Abbreviation"
+          },
+          "conference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conference"
+          },
+          "division": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Division"
+          },
+          "logo_url": {
+            "type": "string",
+            "title": "Logo Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "city",
+          "abbreviation",
+          "conference",
+          "division",
+          "logo_url"
+        ],
+        "title": "TeamOut"
+      },
+      "TradeDetail": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "season_id": {
+            "type": "integer",
+            "title": "Season Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "proposed",
+              "completed",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "executed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed At"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/TeamOut"
+            },
+            "type": "array",
+            "title": "Teams"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/TradePlayerAsset"
+            },
+            "type": "array",
+            "title": "Players"
+          },
+          "picks": {
+            "items": {
+              "$ref": "#/components/schemas/Move"
+            },
+            "type": "array",
+            "title": "Picks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "season_id",
+          "status",
+          "created_at",
+          "executed_at",
+          "teams",
+          "players",
+          "picks"
+        ],
+        "title": "TradeDetail"
       },
       "TradeIn": {
         "properties": {
           "season_id": {
             "type": "integer",
+            "minimum": 1946.0,
             "title": "Season Id"
           },
           "players": {
@@ -721,6 +4615,390 @@
           "season_id"
         ],
         "title": "TradeIn"
+      },
+      "TradePlayerAsset": {
+        "properties": {
+          "asset_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Asset Id"
+          },
+          "from_team_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "From Team Id"
+          },
+          "to_team_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "To Team Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "headshot_url": {
+            "type": "string",
+            "title": "Headshot Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_id",
+          "from_team_id",
+          "to_team_id",
+          "name",
+          "headshot_url"
+        ],
+        "title": "TradePlayerAsset"
+      },
+      "TradePreview": {
+        "properties": {
+          "valid": {
+            "type": "boolean",
+            "title": "Valid"
+          },
+          "ownership_valid": {
+            "type": "boolean",
+            "title": "Ownership Valid"
+          },
+          "salary_data_complete": {
+            "type": "boolean",
+            "title": "Salary Data Complete"
+          },
+          "missing_salary_player_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Missing Salary Player Ids"
+          },
+          "known_salary_delta": {
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+            },
+            "type": "object",
+            "title": "Known Salary Delta"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/TradeTeamPreview"
+            },
+            "type": "array",
+            "title": "Teams"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/TradePreviewPlayer"
+            },
+            "type": "array",
+            "title": "Players"
+          },
+          "picks": {
+            "items": {
+              "$ref": "#/components/schemas/Move"
+            },
+            "type": "array",
+            "title": "Picks"
+          },
+          "violations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Violations"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "valid",
+          "ownership_valid",
+          "salary_data_complete",
+          "missing_salary_player_ids",
+          "known_salary_delta",
+          "teams",
+          "players",
+          "picks",
+          "violations",
+          "warnings",
+          "note"
+        ],
+        "title": "TradePreview"
+      },
+      "TradePreviewPlayer": {
+        "properties": {
+          "asset_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Asset Id"
+          },
+          "from_team_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "From Team Id"
+          },
+          "to_team_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "To Team Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "headshot_url": {
+            "type": "string",
+            "title": "Headshot Url"
+          },
+          "salary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_id",
+          "from_team_id",
+          "to_team_id",
+          "name",
+          "headshot_url",
+          "salary"
+        ],
+        "title": "TradePreviewPlayer"
+      },
+      "TradeReport": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "season_id": {
+            "type": "integer",
+            "title": "Season Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "proposed",
+              "completed",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "executed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed At"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/TeamOut"
+            },
+            "type": "array",
+            "title": "Teams"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/TradePlayerAsset"
+            },
+            "type": "array",
+            "title": "Players"
+          },
+          "picks": {
+            "items": {
+              "$ref": "#/components/schemas/Move"
+            },
+            "type": "array",
+            "title": "Picks"
+          },
+          "player_count": {
+            "type": "integer",
+            "title": "Player Count"
+          },
+          "pick_count": {
+            "type": "integer",
+            "title": "Pick Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "season_id",
+          "status",
+          "created_at",
+          "executed_at",
+          "teams",
+          "players",
+          "picks",
+          "player_count",
+          "pick_count"
+        ],
+        "title": "TradeReport"
+      },
+      "TradeRow": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "season_id": {
+            "type": "integer",
+            "title": "Season Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "proposed",
+              "completed",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "executed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "season_id",
+          "status",
+          "created_at",
+          "executed_at"
+        ],
+        "title": "TradeRow"
+      },
+      "TradeTeamPreview": {
+        "properties": {
+          "team": {
+            "$ref": "#/components/schemas/TeamOut"
+          },
+          "current_roster": {
+            "type": "integer",
+            "title": "Current Roster"
+          },
+          "projected_roster": {
+            "type": "integer",
+            "title": "Projected Roster"
+          },
+          "incoming_known_salary": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Incoming Known Salary"
+          },
+          "outgoing_known_salary": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Outgoing Known Salary"
+          },
+          "current_payroll": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Payroll"
+          },
+          "projected_payroll": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projected Payroll"
+          },
+          "current_cap_space": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Cap Space"
+          },
+          "projected_cap_space": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projected Cap Space"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team",
+          "current_roster",
+          "projected_roster",
+          "incoming_known_salary",
+          "outgoing_known_salary",
+          "current_payroll",
+          "projected_payroll",
+          "current_cap_space",
+          "projected_cap_space"
+        ],
+        "title": "TradeTeamPreview"
       },
       "ValidationError": {
         "properties": {

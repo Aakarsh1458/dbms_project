@@ -1,0 +1,141 @@
+{
+  "GET /api/v1/teams": {
+    "response": [
+      {
+        "id": 1,
+        "name": "Synthetic One",
+        "abbreviation": "ONE",
+        "city": "Test",
+        "conference": null,
+        "division": null,
+        "logo_url": "https://cdn.nba.com/logos/nba/1/global/L/logo.svg"
+      }
+    ]
+  },
+  "GET /api/v1/teams/{team_id}/payroll": {
+    "response": {
+      "team_id": 1,
+      "season_id": 2026,
+      "name": "Synthetic One",
+      "roster_size": 1,
+      "known_salaries": 0,
+      "known_payroll": null,
+      "salary_cap": "164961000.00",
+      "luxury_tax": "200428000.00",
+      "first_apron": "209015000.00",
+      "second_apron": "221686000.00",
+      "simplified_cap_space": null,
+      "cap_utilization_pct": null
+    }
+  },
+  "POST /api/v1/players": {
+    "request": {
+      "id": 990000001,
+      "name": "Synthetic Test Guard",
+      "position": "G"
+    },
+    "response": {
+      "id": 990000001
+    }
+  },
+  "PATCH /api/v1/players/{player_id}": {
+    "request": {
+      "position": "F"
+    },
+    "response": {
+      "id": 990000001
+    }
+  },
+  "PUT /api/v1/players/{player_id}": {
+    "request": {
+      "name": "Synthetic Test Guard",
+      "position": "F"
+    }
+  },
+  "POST /api/v1/contracts": {
+    "request": {
+      "player_id": 990000001,
+      "signing_team_id": 1,
+      "start_date": "2026-07-01",
+      "end_date": "2027-06-30",
+      "source": "Synthetic test example",
+      "retrieved_on": "2026-12-15",
+      "salaries": [
+        {
+          "season_id": 2026,
+          "salary": "25000.00"
+        }
+      ]
+    }
+  },
+  "PATCH /api/v1/contracts/{contract_id}": {
+    "request": {
+      "free_agency_type": "UFA"
+    }
+  },
+  "POST /api/v1/trades/preview": {
+    "request": {
+      "season_id": 2026,
+      "players": [
+        {
+          "asset_id": 990000001,
+          "from_team_id": 1,
+          "to_team_id": 2
+        }
+      ],
+      "picks": []
+    }
+  },
+  "POST /api/v1/trades/validate": {
+    "request": {
+      "season_id": 2026,
+      "players": [
+        {
+          "asset_id": 990000001,
+          "from_team_id": 1,
+          "to_team_id": 2
+        }
+      ],
+      "picks": []
+    }
+  },
+  "POST /api/v1/trades": {
+    "request": {
+      "season_id": 2026,
+      "players": [
+        {
+          "asset_id": 990000001,
+          "from_team_id": 1,
+          "to_team_id": 2
+        }
+      ],
+      "picks": []
+    }
+  },
+  "POST /api/v1/trades/execute": {
+    "request": {
+      "season_id": 2026,
+      "players": [
+        {
+          "asset_id": 990000001,
+          "from_team_id": 1,
+          "to_team_id": 2
+        }
+      ],
+      "picks": []
+    }
+  },
+  "GET /health": {
+    "response": {
+      "status": "ok"
+    }
+  },
+  "GET /ready": {
+    "response": {
+      "status": "ready"
+    },
+    "error": {
+      "detail": "MySQL or the project schema is unavailable"
+    }
+  }
+}
