@@ -42,6 +42,7 @@ class Season(Base):
     luxury_tax = Column(Numeric(15, 2))
     first_apron = Column(Numeric(15, 2))
     second_apron = Column(Numeric(15, 2))
+    roster_observed_on = Column(Date)
     source = Column(String(255))
     retrieved_on = Column(Date)
     __table_args__ = (

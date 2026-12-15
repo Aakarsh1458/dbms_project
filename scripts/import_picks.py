@@ -1,8 +1,30 @@
-import argparse,csv
-from sqlalchemy import text
+"""Refresh sourced original and current pick ownership without touching simulations."""
+import argparse
+import logging
+from datetime import date
+
 from app.db import engine
-if __name__=='__main__':
-    p=argparse.ArgumentParser(); p.add_argument('csv'); a=p.parse_args()
-    with open(a.csv,encoding='utf-8-sig',newline='') as f, engine().begin() as c:
-        for r in csv.DictReader(f):
-            c.execute(text('INSERT INTO draft_picks(draft_year,round_no,original_team_id,current_team_id) VALUES(:draft_year,:round_no,:original_team_id,:current_team_id)'),{k:int(r[k]) for k in ('draft_year','round_no','original_team_id','current_team_id')})
+from app.models import DraftPick
+from scripts.import_finance import records
+from scripts.import_nba import upsert
+
+
+def run(path):
+    seen = set()
+    with engine().begin() as connection:
+        for row in records(path):
+            values = {key: int(row[key]) for key in ("draft_year", "round_no", "original_team_id", "current_team_id")}
+            key = (values["draft_year"], values["round_no"], values["original_team_id"])
+            if key in seen or not row["source"].strip():
+                raise ValueError("Each pick must occur once and include a source")
+            seen.add(key)
+            values.update(source=row["source"].strip(), retrieved_on=date.fromisoformat(row["retrieved_on"]))
+            upsert(connection, DraftPick, values, ("current_team_id", "source", "retrieved_on"))
+    logging.info("Processed %d draft picks", len(seen))
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("csv")
+    run(parser.parse_args().csv)

@@ -21,6 +21,7 @@ CREATE TABLE seasons (
 	luxury_tax NUMERIC(15, 2), 
 	first_apron NUMERIC(15, 2), 
 	second_apron NUMERIC(15, 2), 
+	roster_observed_on DATE, 
 	source VARCHAR(255), 
 	retrieved_on DATE, 
 	PRIMARY KEY (id), 
