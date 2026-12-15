@@ -60,3 +60,7 @@ SELECT d.id, d.draft_year, d.round_no, d.original_team_id,
        d.source, d.retrieved_on
 FROM draft_picks d
 LEFT JOIN simulated_picks s ON s.pick_id = d.id;
+
+CREATE OR REPLACE VIEW team_profiles AS
+SELECT t.*, d.conference
+FROM teams t LEFT JOIN divisions d ON d.name = t.division;

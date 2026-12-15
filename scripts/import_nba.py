@@ -11,7 +11,7 @@ from sqlalchemy.dialects.mysql import insert
 
 from app.config import settings
 from app.db import engine
-from app.models import Player, PlayerStatistics, RosterMembership, Season, Team
+from app.models import Division, Player, PlayerStatistics, RosterMembership, Season, Team
 
 LOG = logging.getLogger(__name__)
 RAW = Path(__file__).resolve().parents[1] / "data" / "raw"
@@ -125,7 +125,11 @@ def save_snapshot(season, observed, teams, players, assignments, totals, source_
         if latest and observed < latest:
             raise ValueError(f"Snapshot is older than the latest membership change ({latest})")
         for team in teams:
-            upsert(connection, Team, team, tuple(key for key in team if key != "id"))
+            values = {key: value for key, value in team.items() if key != "conference"}
+            if team.get("division") and team.get("conference"):
+                upsert(connection, Division, {"name": team["division"], "conference": team["conference"]},
+                       ("conference",))
+            upsert(connection, Team, values, tuple(key for key in values if key != "id"))
         for player in players.values():
             upsert(connection, Player, player, tuple(key for key, value in player.items() if key != "id" and value is not None))
         active = {row.player_id: row for row in connection.execute(text(

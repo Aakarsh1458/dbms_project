@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class Record(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True, str_strip_whitespace=True)
 
 
 class TeamOut(Record):
@@ -160,9 +160,18 @@ class TradeRow(Record):
     executed_at: datetime | None
 
 
+class TradePlayerAsset(Move):
+    name: str
+    headshot_url: str
+
+
+class TradePreviewPlayer(TradePlayerAsset):
+    salary: Decimal | None
+
+
 class TradeDetail(TradeRow):
     teams: list[TeamOut]
-    players: list[dict]
+    players: list[TradePlayerAsset]
     picks: list[Move]
 
 
@@ -185,7 +194,7 @@ class TradePreview(Record):
     missing_salary_player_ids: list[int]
     known_salary_delta: dict[int, Decimal]
     teams: list[TradeTeamPreview]
-    players: list[dict]
+    players: list[TradePreviewPlayer]
     picks: list[Move]
     violations: list[str]
     warnings: list[str]

@@ -10,6 +10,10 @@ from app.config import settings
 from app.db import db
 from app.models import Contract, ContractSalary, Player
 from app.queries import commit, one, player_media, rows, team_media
+from app.responses import (
+    ContractExpiry, Dashboard, Deleted, FreeAgent, Payroll, PlayerDetail,
+    PlayerHistory, PlayerStatisticsOut, Saved,
+)
 from app.schemas import (
     ContractIn, ContractOut, ContractPatch, PickOut, PlayerIn, PlayerOut, PlayerPatch,
     PlayerFields, RosterOut, SeasonOut, TeamOut, TradeRow,
@@ -27,7 +31,7 @@ def season_id(season: int | None = None):
 
 
 def team(s, team_id):
-    return team_media(one(s, "SELECT * FROM teams WHERE id=:id", id=team_id))
+    return team_media(one(s, "SELECT * FROM team_profiles WHERE id=:id", id=team_id))
 
 
 def player(s, player_id):
@@ -74,7 +78,7 @@ def list_seasons(s: DB):
     return rows(s, "SELECT * FROM seasons ORDER BY id DESC")
 
 
-@router.get("/dashboard", tags=["League"])
+@router.get("/dashboard", response_model=Dashboard, tags=["League"])
 def dashboard(s: DB, season: Annotated[int, Depends(season_id)]):
     totals = one(s, "SELECT (SELECT COUNT(*) FROM teams) AS team_count,"
                  "(SELECT COUNT(*) FROM players) AS player_count,"
@@ -92,7 +96,7 @@ def dashboard(s: DB, season: Annotated[int, Depends(season_id)]):
 @router.get("/teams", response_model=list[TeamOut], tags=["Teams"])
 def list_teams(s: DB, conference: str | None = None, division: str | None = None,
                search: str = "", limit: Limit = 50, offset: Offset = 0):
-    teams = rows(s, "SELECT * FROM teams WHERE (:conf IS NULL OR conference=:conf) "
+    teams = rows(s, "SELECT * FROM team_profiles WHERE (:conf IS NULL OR conference=:conf) "
                  "AND (:div IS NULL OR division=:div) AND (name LIKE :q OR abbreviation LIKE :q) "
                  "ORDER BY name,id" + PAGE, conf=conference, div=division, q=f"%{search}%", limit=limit, offset=offset)
     return [team_media(row) for row in teams]
@@ -110,7 +114,7 @@ def team_roster(team_id: int, s: DB, season: Annotated[int, Depends(season_id)])
                 "WHERE a.team_id=:id AND a.season_id=:season ORDER BY a.name,a.player_id", id=team_id, season=season)
 
 
-@router.get("/teams/{team_id}/payroll", tags=["Teams"])
+@router.get("/teams/{team_id}/payroll", response_model=Payroll, tags=["Teams"])
 def team_payroll(team_id: int, s: DB, season: Annotated[int, Depends(season_id)]):
     return one(s, "SELECT * FROM team_cap_position WHERE team_id=:id AND season_id=:season", id=team_id, season=season)
 
@@ -143,7 +147,7 @@ def list_players(s: DB, search: Annotated[str, Query(max_length=100)] = "", posi
     return [player_media(row) for row in result]
 
 
-@router.get("/players/{player_id}", tags=["Players"])
+@router.get("/players/{player_id}", response_model=PlayerDetail, tags=["Players"])
 def get_player(player_id: int, s: DB):
     item = player_media({"id": player_id, **PlayerFields.model_validate(player(s, player_id)).model_dump()})
     item["memberships"] = membership_history(s, player_id)["real_memberships"]
@@ -157,26 +161,26 @@ def player_contracts(player_id: int, s: DB, limit: Limit = 50, offset: Offset = 
     return find_contracts(s, player_id=player_id, limit=limit, offset=offset)
 
 
-@router.get("/players/{player_id}/history", tags=["Players"])
+@router.get("/players/{player_id}/history", response_model=PlayerHistory, tags=["Players"])
 def player_history(player_id: int, s: DB):
     player(s, player_id)
     return membership_history(s, player_id)
 
 
-@router.get("/players/{player_id}/statistics", tags=["Players"])
+@router.get("/players/{player_id}/statistics", response_model=list[PlayerStatisticsOut], tags=["Players"])
 def player_stats(player_id: int, s: DB):
     player(s, player_id)
     return rows(s, "SELECT * FROM player_statistics WHERE player_id=:id ORDER BY season_id DESC", id=player_id)
 
 
-@router.post("/players", status_code=201, tags=["Players"])
+@router.post("/players", status_code=201, response_model=Saved, tags=["Players"])
 def create_player(data: PlayerIn, s: DB):
     s.add(Player(**data.model_dump()))
     commit(s)
     return {"id": data.id}
 
 
-@router.put("/players/{player_id}", deprecated=True, tags=["Players"])
+@router.put("/players/{player_id}", deprecated=True, response_model=Saved, tags=["Players"])
 def put_player(player_id: int, data: PlayerFields, s: DB):
     record = player(s, player_id)
     for key, value in data.model_dump().items():
@@ -185,7 +189,7 @@ def put_player(player_id: int, data: PlayerFields, s: DB):
     return {"id": player_id}
 
 
-@router.patch("/players/{player_id}", tags=["Players"])
+@router.patch("/players/{player_id}", response_model=Saved, tags=["Players"])
 def patch_player(player_id: int, data: PlayerPatch, s: DB):
     record = player(s, player_id)
     for key, value in data.model_dump(exclude_unset=True).items():
@@ -194,7 +198,7 @@ def patch_player(player_id: int, data: PlayerPatch, s: DB):
     return {"id": player_id}
 
 
-@router.delete("/players/{player_id}", tags=["Players"])
+@router.delete("/players/{player_id}", response_model=Deleted, tags=["Players"])
 def delete_player(player_id: int, s: DB):
     s.delete(player(s, player_id))
     commit(s)
@@ -207,7 +211,7 @@ def list_contracts(s: DB, player_id: int | None = None, team_id: int | None = No
     return find_contracts(s, player_id=player_id, team_id=team_id, limit=limit, offset=offset)
 
 
-@router.get("/contracts/expiring", tags=["Free agency"])
+@router.get("/contracts/expiring", response_model=list[ContractExpiry], tags=["Free agency"])
 def expiring(s: DB, through: date | None = None, limit: Limit = 50, offset: Offset = 0):
     return rows(s, "SELECT * FROM expiring_contracts WHERE (:through IS NULL OR end_date<=:through) "
                 "ORDER BY end_date,id" + PAGE, through=through, limit=limit, offset=offset)
@@ -249,7 +253,7 @@ def patch_contract(contract_id: int, data: ContractPatch, s: DB):
     return contract_record(s, contract_id)
 
 
-@router.delete("/contracts/{contract_id}", tags=["Contracts"])
+@router.delete("/contracts/{contract_id}", response_model=Deleted, tags=["Contracts"])
 def delete_contract(contract_id: int, s: DB):
     c = s.get(Contract, contract_id)
     if c is None:
@@ -272,11 +276,11 @@ def get_pick(pick_id: int, s: DB):
     return one(s, "SELECT * FROM draft_asset_ownership WHERE id=:id", id=pick_id)
 
 
-@router.get("/free-agents", tags=["Free agency"])
+@router.get("/free-agents", response_model=list[FreeAgent], tags=["Free agency"])
 def free_agents(s: DB, season: Annotated[int, Depends(season_id)],
                 limit: Limit = 50, offset: Offset = 0):
     return rows(s, "SELECT c.id AS contract_id,c.player_id,p.name,c.end_date,c.free_agency_type "
-                "FROM contracts c JOIN players p ON p.id=c.player_id WHERE c.end_date<CURRENT_DATE "
+                "FROM contracts c JOIN players p ON p.id=c.player_id JOIN seasons s ON s.id=:season "     "WHERE s.roster_observed_on IS NOT NULL AND c.end_date<CURRENT_DATE "
                 "AND c.free_agency_type IS NOT NULL AND NOT EXISTS "
                 "(SELECT 1 FROM real_active_roster r WHERE r.season_id=:season AND r.player_id=c.player_id) "
                 "AND NOT EXISTS (SELECT 1 FROM contracts n WHERE n.player_id=c.player_id "
@@ -284,7 +288,7 @@ def free_agents(s: DB, season: Annotated[int, Depends(season_id)],
                 "ORDER BY c.end_date DESC,c.id" + PAGE, season=season, limit=limit, offset=offset)
 
 
-@router.get("/free-agents/upcoming", tags=["Free agency"])
+@router.get("/free-agents/upcoming", response_model=list[ContractExpiry], tags=["Free agency"])
 def upcoming(s: DB, through: date | None = None, limit: Limit = 50, offset: Offset = 0):
     return rows(s, "SELECT * FROM expiring_contracts WHERE free_agency_type IS NOT NULL "
                 "AND (:through IS NULL OR end_date<=:through) ORDER BY end_date,id" + PAGE,

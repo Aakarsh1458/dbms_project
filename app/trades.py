@@ -1,7 +1,7 @@
 """Preview and apply classroom trades in the simulation overlay."""
 from collections import defaultdict
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.exc import IntegrityError, OperationalError
@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.db import db
 from app.queries import one, player_media, rows, run, team_media
-from app.schemas import LegacyExecution, TradeDetail, TradeIn, TradePreview, TradeRow
+from app.schemas import LegacyExecution, TradeDetail, TradeIn, TradePreview
 
 router = APIRouter(tags=["Trades"], prefix="/trades")
 DB = Annotated[Session, Depends(db)]
@@ -23,7 +23,7 @@ def calc_preview(s, trade, lock=False):
         for move in sorted(trade.picks, key=lambda item: item.asset_id):
             one(s, "SELECT id FROM draft_picks WHERE id=:id FOR UPDATE", id=move.asset_id)
     ids = sorted({team for move in trade.players + trade.picks for team in (move.from_team_id, move.to_team_id)})
-    teams = {team_id: team_media(one(s, "SELECT * FROM teams WHERE id=:id", id=team_id)) for team_id in ids}
+    teams = {team_id: team_media(one(s, "SELECT * FROM team_profiles WHERE id=:id", id=team_id)) for team_id in ids}
     violations, warnings, player_details, missing = [], [], [], []
     incoming, outgoing = defaultdict(Decimal), defaultdict(Decimal)
     roster_delta, missing_delta = defaultdict(int), defaultdict(int)
@@ -109,9 +109,9 @@ def assets(s, tid, lock=False):
     return players, picks
 
 
-def detail(s, tid):
-    trade = trade_row(s, tid)
-    teams = rows(s, "SELECT t.* FROM trade_teams x JOIN teams t ON t.id=x.team_id "
+def trade_media(s, trade):
+    tid = trade['id']
+    teams = rows(s, "SELECT t.* FROM trade_teams x JOIN team_profiles t ON t.id=x.team_id "
                  "WHERE x.trade_id=:id ORDER BY t.id", id=tid)
     players, picks = assets(s, tid)
     player_details = []
@@ -157,12 +157,13 @@ def database_conflict(exc):
     return exc
 
 
-@router.get("", response_model=list[TradeRow])
-def trades(s: DB, season: int | None = None, status: str | None = None,
+@router.get("", response_model=list[TradeDetail])
+def trades(s: DB, season: int | None = None, status: Literal["proposed", "completed", "cancelled"] | None = None,
            limit: Annotated[int, Query(ge=1, le=200)] = 50, offset: Annotated[int, Query(ge=0)] = 0):
-    return rows(s, "SELECT * FROM trades WHERE (:season IS NULL OR season_id=:season) "
+    result = rows(s, "SELECT * FROM trades WHERE (:season IS NULL OR season_id=:season) "
                 "AND (:status IS NULL OR status=:status) ORDER BY id DESC LIMIT :limit OFFSET :offset",
                 season=season, status=status, limit=limit, offset=offset)
+    return [trade_media(s, trade) for trade in result]
 
 
 @router.post("/preview", response_model=TradePreview)
@@ -178,7 +179,7 @@ def propose(trade: TradeIn, s: DB):
             result = calc_preview(s, trade)
             require_valid(result)
             tid = save_proposal(s, trade, result["known_salary_delta"])
-            return detail(s, tid)
+            return trade_media(s, trade_row(s, tid))
     except (IntegrityError, OperationalError) as exc:
         raise database_conflict(exc) from exc
 
@@ -198,7 +199,7 @@ def legacy_execute(trade: TradeIn, s: DB):
 
 @router.get("/{trade_id}", response_model=TradeDetail)
 def get_trade(trade_id: int, s: DB):
-    return detail(s, trade_id)
+    return trade_media(s, trade_row(s, trade_id))
 
 
 @router.post("/{trade_id}/execute", response_model=TradeDetail)
@@ -207,7 +208,7 @@ def execute(trade_id: int, s: DB):
         with s.begin():
             trade = trade_row(s, trade_id, lock=True)
             if trade["status"] == "completed":
-                return detail(s, trade_id)
+                return trade_media(s, trade_row(s, trade_id))
             if trade["status"] != "proposed":
                 raise HTTPException(409, "Only proposed trades can be executed")
             players, picks = assets(s, trade_id, lock=True)
@@ -215,7 +216,7 @@ def execute(trade_id: int, s: DB):
             result = calc_preview(s, body, lock=True)
             require_valid(result)
             move_assets(s, body, trade_id)
-            return detail(s, trade_id)
+            return trade_media(s, trade_row(s, trade_id))
     except (IntegrityError, OperationalError) as exc:
         raise database_conflict(exc) from exc
 
@@ -227,4 +228,4 @@ def cancel(trade_id: int, s: DB):
         if trade["status"] == "completed":
             raise HTTPException(409, "A completed trade is immutable")
         run(s, "UPDATE trades SET status='cancelled' WHERE id=:id", id=trade_id)
-        return detail(s, trade_id)
+        return trade_media(s, trade_row(s, trade_id))

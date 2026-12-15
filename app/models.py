@@ -10,14 +10,20 @@ class Base(DeclarativeBase):
     pass
 
 
+class Division(Base):
+    __tablename__ = "divisions"
+    name = Column(String(20), primary_key=True)
+    conference = Column(String(8), nullable=False)
+    __table_args__ = (CheckConstraint("conference IN ('East','West')", name="ck_division_conference"),)
+
+
 class Team(Base):
     __tablename__ = "teams"
     id = Column(BigInteger, primary_key=True, autoincrement=False)
     name = Column(String(100), nullable=False)
     abbreviation = Column(String(4), nullable=False, unique=True)
     city = Column(String(80), nullable=False)
-    conference = Column(String(8))
-    division = Column(String(20))
+    division = Column(ForeignKey("divisions.name", name="fk_team_division"))
 
 
 class Player(Base):

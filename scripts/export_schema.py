@@ -14,7 +14,8 @@ def schema_sql():
         statements.append(str(CreateTable(table).compile(dialect=mysql)).strip())
         for index in sorted(table.indexes, key=lambda item: item.name):
             statements.append(str(CreateIndex(index).compile(dialect=mysql)))
-    return ";\n\n".join(statements) + ";\n"
+    ddl = ";\n\n".join(statements) + ";\n"
+    return "\n".join(line.rstrip() for line in ddl.splitlines()) + "\n"
 
 
 if __name__ == "__main__":

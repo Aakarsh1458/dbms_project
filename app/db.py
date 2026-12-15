@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from fastapi import HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
@@ -20,5 +21,9 @@ def engine():
 
 
 def db():
-    with Session(engine()) as session:
+    try:
+        source = engine()
+    except (ImportError, ValueError) as exc:
+        raise HTTPException(503, "MySQL configuration or driver is unavailable") from exc
+    with Session(source) as session:
         yield session
