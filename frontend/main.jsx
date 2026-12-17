@@ -1,3 +1,18 @@
+import {
+  CourtHeader,
+  TabIcon,
+  Cards,
+  Blank,
+  Profile,
+  Ledger,
+} from "./Components";
+import {
+  Search,
+  ArrowLeft,
+  Save,
+  RotateCcw,
+  TriangleAlert,
+} from "lucide-react";
 import React, { useState, useContext, createContext } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -8,6 +23,7 @@ import {
 } from "@tanstack/react-query";
 import { motion, useReducedMotion, MotionConfig } from "motion/react";
 import {
+  Scale,
   LayoutDashboard,
   Shield,
   Users,
@@ -36,6 +52,23 @@ import { demo, request } from "./api";
 import "./style.css";
 import { Payroll, Positions, AmountBars, color } from "./Charts";
 import "./visuals.css";
+import "./interface.css";
+import "./premium.css";
+import {
+  TopTools,
+  Messages,
+  Compare,
+  DirectoryCards,
+  ProfileTools,
+  Watchlist,
+  WidgetSettings,
+  ExpandButton,
+  usePref,
+  FilterSave,
+  ask,
+  success,
+} from "./Workspace";
+import { useTradeBuilder, Insights, Export } from "./Reports";
 
 const client = new QueryClient({
   defaultOptions: {
@@ -55,6 +88,7 @@ const pages = {
   agency: ["Free agency", UserRoundSearch],
   reports: ["Analytics", ChartColumn],
   admin: ["Administration", Settings2],
+  compare: ["Compare players", Scale],
 };
 const page = Object.hasOwn(pages, q.page) ? q.page : "dashboard";
 const id = Number(q.id);
@@ -81,6 +115,7 @@ function useData(route, params = {}, body) {
     queryKey: [route, params, body],
     queryFn: () => request(route, params, body),
     enabled: !!route,
+    ...(body ? { staleTime: 0 } : {}),
   });
 }
 function Load({ result, children }) {
@@ -94,7 +129,17 @@ function Load({ result, children }) {
         </button>
       </div>
     );
-  if (result.isPending) return <p role="status">Loading…</p>;
+  if (
+    result.isPending ||
+    (result.isFetching && result.data?.valid !== undefined)
+  )
+    return (
+      <div role="status" className="loading">
+        <span className="skeleton" aria-hidden="true" />
+        <RefreshCw size={17} />
+        Loading…
+      </div>
+    );
   return children(result.data);
 }
 function Data({ route, params, body, children }) {
@@ -104,7 +149,13 @@ function Portrait({ item }) {
   const [failed, fail] = useState(false);
   const src = item.logo_url || item.headshot_url;
   return src && !failed ? (
-    <img alt="" src={src} onError={() => fail(true)} />
+    <img
+      loading="lazy"
+      decoding="async"
+      alt=""
+      src={src}
+      onError={() => fail(true)}
+    />
   ) : (
     <span className={"avatar c" + ((item.team_id || item.id || 0) % 6)}>
       {item.abbreviation ||
@@ -115,11 +166,17 @@ function Portrait({ item }) {
     </span>
   );
 }
-function Panel({ name, link, children }) {
+function Panel({ name, link, children, ...attrs }) {
+  const [hidden] = usePref("hidden", []);
+  if (page === "dashboard" && hidden.includes(name)) return null;
   return (
-    <section>
+    <section {...attrs}>
       <h2>
         {name}
+        {typeof name === "string" &&
+          ["dashboard", "reports"].includes(page) && (
+            <ExpandButton label={name} />
+          )}
         {link && (
           <a href={path(link)}>
             View all <ArrowUpRight size={15} />
@@ -130,10 +187,10 @@ function Panel({ name, link, children }) {
     </section>
   );
 }
-function Row({ item, href, name, sub, end }) {
+function Row({ item, href, name, sub, end, ...attrs }) {
   const Tag = href ? "a" : "div";
   return (
-    <Tag href={href} className="row">
+    <Tag {...attrs} href={href} className="row">
       {item && <Portrait item={item} />}
       <span className="grow">
         {name || item?.name}
@@ -150,9 +207,11 @@ function tabs(opts) {
       {opts.map((t, i) => (
         <a
           key={t}
+          aria-current={(q.tab || opts[0]) === t ? "page" : undefined}
           className={(q.tab || opts[0]) === t ? "active" : ""}
           href={path(page, { ...(id ? { id } : {}), tab: t })}
         >
+          <TabIcon name={t} />
           {t}
         </a>
       ))}
@@ -161,6 +220,28 @@ function tabs(opts) {
 }
 function App() {
   const [open, toggle] = useState(false);
+  const trigger = React.useRef(null),
+    closeButton = React.useRef(null);
+  React.useEffect(() => {
+    if (!open) return;
+    closeButton.current?.focus();
+    const desktop = matchMedia("(min-width:881px)");
+    const resize = () => {
+      if (desktop.matches) toggle(false);
+    };
+    desktop.addEventListener("change", resize);
+    return () => {
+      desktop.removeEventListener("change", resize);
+      trigger.current?.focus();
+    };
+  }, [open]);
+  React.useEffect(() => {
+    const close = (e) => {
+      if (e.key === "Escape") toggle(false);
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, []);
   const seasons = useData("/seasons"),
     teams = useData("/teams", { limit: 200 });
   const season =
@@ -173,14 +254,20 @@ function App() {
       {open && (
         <button
           className="shade"
+          tabIndex={-1}
           aria-label="Dismiss menu"
           onClick={() => toggle(false)}
         />
       )}
       <aside className={open ? "open" : ""}>
         <header>
-          <div className="mark">FO</div>FRONT OFFICE
-          <button aria-label="Close" onClick={() => toggle(false)}>
+          <img className="logo" alt="" src="/mark.svg" />
+          <span>FRONT OFFICE</span>
+          <button
+            ref={closeButton}
+            aria-label="Close"
+            onClick={() => toggle(false)}
+          >
             <X />
           </button>
         </header>
@@ -190,28 +277,37 @@ function App() {
               <small>{["League", "Transactions", "Workspace"][i / 4]}</small>
             )}
             <a
+              title={label}
+              aria-label={label}
               aria-current={page === key ? "page" : undefined}
               className={page === key ? "active" : ""}
               href={path(key)}
             >
               <Icon size={18} />
-              {label}
+              <span>{label}</span>
             </a>
           </React.Fragment>
         ))}
         <footer>NBA / Basketball operations</footer>
       </aside>
-      <main>
+      <Messages />
+      <main inert={open} data-page={page}>
         <nav>
-          <button aria-label="Menu" onClick={() => toggle(true)}>
+          <button
+            aria-expanded={open}
+            ref={trigger}
+            aria-label="Menu"
+            onClick={() => toggle(true)}
+          >
             <Menu />
           </button>
           <b>
             Basketball operations <ChevronRight size={14} /> {pages[page][0]}
           </b>
           <span className="grow" />
+          <TopTools pages={pages} list={teams.data || []} path={path} />
           <a className="badge" href={demo ? "/" : "?demo=1"}>
-            {demo ? "Demo data · Connect API" : "Try demo"}
+            {demo ? "Demo · Exit" : "Try demo"}
           </a>
           {season && (
             <>
@@ -264,6 +360,9 @@ function App() {
                               ? "League overview"
                               : pages[page][0]}
                           </h1>
+                          {page !== "dashboard" && (
+                            <CourtHeader page={page} detail={id} />
+                          )}
                         </div>
                         {page === "dashboard" && (
                           <>
@@ -281,6 +380,8 @@ function App() {
                         <Data route="/dashboard" params={{ season: season.id }}>
                           {(d) => <Dashboard d={d} />}
                         </Data>
+                      ) : page === "compare" ? (
+                        <Compare season={season.id} path={path} />
                       ) : page === "machine" ? (
                         <Machine />
                       ) : page === "admin" ? (
@@ -306,6 +407,8 @@ function Dashboard({ d }) {
   const { team, season } = useContext(Context);
   return (
     <>
+      <WidgetSettings />
+      <Watchlist path={path} />
       <div className="stats">
         {[
           ["Franchises", d.team_count, Shield],
@@ -351,11 +454,15 @@ function Dashboard({ d }) {
       </div>
       <div className="columns">
         <Panel name="Highest paid" link="players">
-          <Rows data={d.highest_paid.slice(0, 6)} type="players" />
+          <div className="leaders">
+            <Rows data={d.highest_paid.slice(0, 6)} type="players" />
+          </div>
         </Panel>
         <div>
           <Panel name="Recent simulations" link="trades">
-            <Rows data={d.recent_trades} type="trades" />
+            <div className="timeline">
+              <Rows data={d.recent_trades} type="trades" />
+            </div>
           </Panel>
           <Panel name="Salary coverage">
             <div className="coverage">
@@ -387,7 +494,7 @@ function Dashboard({ d }) {
   );
 }
 function Empty() {
-  return <p>No records found.</p>;
+  return <Blank />;
 }
 function Rows({ data, type }) {
   const { team, season } = useContext(Context);
@@ -408,7 +515,11 @@ function Rows({ data, type }) {
         row = {
           item: x,
           href: path(type, { id: x.player_id || x.id }),
-          sub: [x.position, x.team_id && team(x.team_id).abbreviation]
+          sub: [
+            x.jersey != null && "#" + x.jersey,
+            x.position,
+            x.team_id && team(x.team_id).abbreviation,
+          ]
             .filter(Boolean)
             .join(" · "),
           end: "salary" in x ? cash(x.salary) : null,
@@ -451,7 +562,7 @@ function Rows({ data, type }) {
             " · " +
             (x.teams?.map((t) => t.abbreviation).join(" / ") || x.season_id),
           sub: date(x.executed_at || x.created_at),
-          end: <span className="badge">{x.status}</span>,
+          end: <span className={"pill " + x.status}>{x.status}</span>,
         };
         break;
       case "payroll":
@@ -507,7 +618,7 @@ function Composition({ data }) {
   });
 }
 function Directory() {
-  const { season, list } = useContext(Context);
+  const { season, list, team } = useContext(Context);
   const opts = {
     agency: ["Current", "Upcoming", "Expiring"],
     reports: ["Payroll", "Positions", "Above average"],
@@ -547,6 +658,7 @@ function Directory() {
       {opts && tabs(opts)}
       {fields.length > 0 && (
         <form
+          className="filters"
           onSubmit={(e) => {
             e.preventDefault();
             location.href = path(page, {
@@ -558,11 +670,29 @@ function Directory() {
         >
           {fields.map((k) => (
             <label key={k}>
-              {k.replaceAll("_", " ")}
+              {{
+                id: "Player ID",
+                search: "Search " + page,
+                sort: "Sort by",
+                through: "Through date",
+                player_id: "Player ID",
+                team_id: "Team",
+                signing_team_id: "Signing team ID",
+                height_inches: "Height (in)",
+                weight_lbs: "Weight (lb)",
+              }[k] || k.replaceAll("_", " ")}
               {choices[k] || k.endsWith("team_id") ? (
                 <select name={k} defaultValue={q[k]}>
                   <option value="">Any</option>
-                  {choices[k]?.map((v) => <option key={v}>{v}</option>) ||
+                  {choices[k]?.map((v) => (
+                    <option key={v} value={v}>
+                      {{
+                        name: "Name A–Z",
+                        "-name": "Name Z–A",
+                        id: "Player ID",
+                      }[v] || v}
+                    </option>
+                  )) ||
                     list.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.name}
@@ -573,6 +703,15 @@ function Directory() {
                 <input
                   name={k}
                   defaultValue={q[k]}
+                  placeholder={
+                    k === "search"
+                      ? "Enter a name"
+                      : k === "position"
+                        ? "G, F, C…"
+                        : k === "draft_year"
+                          ? "2028"
+                          : "ID"
+                  }
                   type={
                     k === "through"
                       ? "date"
@@ -584,14 +723,35 @@ function Directory() {
               )}
             </label>
           ))}
-          <button>Apply</button>
-          <a href={path()}>Reset</a>
+          <FilterSave tab={q.tab} page={page} path={path} />
+          <button>
+            <Search size={16} />
+            Apply
+          </button>
+          <a href={path(page, q.tab ? { tab: q.tab } : {})}>
+            <RotateCcw size={14} />
+            Reset
+          </a>
         </form>
       )}
-      <Panel name={opts?.[idx] || "Directory"}>
+      <Panel
+        name={
+          opts?.[idx] ||
+          {
+            teams: "Franchises",
+            players: "Player directory",
+            contracts: "Contract register",
+            trades: "Simulations",
+            "draft-picks": "Pick ownership",
+          }[page]
+        }
+      >
         <Data route={route} params={params}>
           {(data) => (
             <>
+              {page === "reports" && (
+                <Export rows={data} name={opts[idx] + "-" + season} />
+              )}
               {page === "reports" && idx === 0 && (
                 <Payroll
                   rows={data}
@@ -599,24 +759,54 @@ function Directory() {
                   link={(id) => path("teams", { id, tab: "Payroll" })}
                 />
               )}
+              {page === "reports" && idx === 0 && (
+                <Insights
+                  rows={data}
+                  team={team}
+                  list={list}
+                  season={season}
+                  cash={cash}
+                />
+              )}
               {page === "reports" && idx === 1 && <Positions data={data} />}
-              {page === "teams" && data.length ? (
-                <div className="clubs">
-                  {data.map((t) => (
-                    <a key={t.id} href={path("teams", { id: t.id })}>
-                      <Portrait item={t} />
-                      <span>
-                        {t.name}
-                        <small>
-                          {[t.conference, t.division]
-                            .filter(Boolean)
-                            .join(" · ") || t.abbreviation}
-                        </small>
-                      </span>
-                      <ChevronRight size={16} />
+              {!data.length ? (
+                <Blank
+                  message={
+                    page === "agency" && !idx
+                      ? "No current free agents"
+                      : "No matching records"
+                  }
+                >
+                  {fields.length > 0 && (
+                    <a href={path(page, q.tab ? { tab: q.tab } : {})}>
+                      Reset filters
                     </a>
-                  ))}
-                </div>
+                  )}
+                  {page === "agency" && !idx && (
+                    <a href={path("agency", { tab: "Upcoming" })}>
+                      View upcoming free agents
+                    </a>
+                  )}
+                </Blank>
+              ) : page === "teams" || page === "players" ? (
+                <DirectoryCards
+                  Cards={Cards}
+                  season={season}
+                  rows={data}
+                  path={path}
+                  Portrait={Portrait}
+                  players={page === "players"}
+                />
+              ) : page !== "reports" ? (
+                <Ledger
+                  rows={data}
+                  kind={page}
+                  team={team}
+                  path={path}
+                  cash={cash}
+                  season={season}
+                  Portrait={Portrait}
+                />
               ) : page === "reports" && idx === 1 ? (
                 <Composition data={data} />
               ) : (
@@ -653,132 +843,167 @@ function Detail() {
   const sub = ["roster", "payroll", "contracts", "draft-picks", "trades"][idx];
   return (
     <>
-      <div className="tabs">
-        <a href={path()}>← All {pages[page][0]}</a>
+      <div className="return">
+        <a href={path()}>
+          <ArrowLeft size={16} />
+          All {pages[page][0]}
+        </a>
       </div>
       <Data route={base}>
         {(x) => {
           if (page === "teams")
             return (
-              <Panel name={x.name}>
+              <>
+                <ProfileTools x={x} kind={page} path={path} />
+                <Profile x={x} Portrait={Portrait} />
                 {tabs(opts)}
-                <Data
-                  route={base + "/" + sub}
-                  params={idx < 2 ? { season } : { limit: 200 }}
-                >
-                  {(d) => (
-                    <>
-                      {idx === 1 && (
-                        <AmountBars
-                          items={[
-                            { label: "Known payroll", value: d.known_payroll },
-                            { label: "Salary cap", value: d.salary_cap },
-                            { label: "Tax threshold", value: d.luxury_tax },
-                            { label: "First apron", value: d.first_apron },
-                            { label: "Second apron", value: d.second_apron },
-                          ]}
+                <Panel name={opts[idx]}>
+                  <Data
+                    route={base + "/" + sub}
+                    params={idx < 2 ? { season } : { limit: 200 }}
+                  >
+                    {(d) => (
+                      <>
+                        {idx === 1 && (
+                          <AmountBars
+                            items={[
+                              {
+                                label: "Known payroll",
+                                value: d.known_payroll,
+                              },
+                              { label: "Salary cap", value: d.salary_cap },
+                              { label: "Tax threshold", value: d.luxury_tax },
+                              { label: "First apron", value: d.first_apron },
+                              { label: "Second apron", value: d.second_apron },
+                            ]}
+                          />
+                        )}
+                        <Rows
+                          type={idx === 0 ? "players" : sub}
+                          data={idx === 1 ? [d] : d}
                         />
-                      )}
-                      <Rows
-                        type={idx === 0 ? "players" : sub}
-                        data={idx === 1 ? [d] : d}
-                      />
-                    </>
-                  )}
-                </Data>
-              </Panel>
+                      </>
+                    )}
+                  </Data>
+                </Panel>
+              </>
             );
           if (page === "players")
             return (
               <>
-                <Panel name={x.name}>
-                  <Row
-                    item={x}
-                    name={[x.position, x.country, x.birth_date]
-                      .filter(Boolean)
-                      .join(" · ")}
-                    sub={
-                      "Player #" +
-                      id +
-                      " · Draft " +
-                      (x.draft_year || "Unavailable")
-                    }
-                  />
-                </Panel>
-                <Panel name="Annual salaries">
-                  <Rows type="contracts" data={x.contracts} />
-                  <AmountBars
-                    items={x.contracts.flatMap((c) =>
-                      (c.salaries || []).map((s) => ({
-                        label: s.season_id + " · #" + c.id,
-                        value: s.salary,
-                      })),
-                    )}
-                  />
-                </Panel>
-                <Panel name="Team history">
-                  {x.memberships.map((m) => (
-                    <Row
-                      key={m.id || m.team_name}
-                      name={m.team_name}
-                      sub={m.season_id}
-                      end={date(m.joined_on) + " – " + date(m.left_on)}
+                <ProfileTools x={x} kind={page} path={path} />
+                <Profile x={x} Portrait={Portrait} player />
+                <div className="bio">
+                  <Panel name="Annual salaries">
+                    <Rows type="contracts" data={x.contracts} />
+                    <AmountBars
+                      items={x.contracts.flatMap((c) =>
+                        (c.salaries || []).map((s) => ({
+                          label: s.season_id + " · #" + c.id,
+                          value: s.salary,
+                        })),
+                      )}
                     />
-                  ))}
-                </Panel>
-                <Panel name="Simulated moves">
-                  <Data route={base + "/history"}>
-                    {(h) =>
-                      h.simulated_moves.length ? (
-                        h.simulated_moves.map((m) => (
-                          <Row
-                            key={m.trade_id}
-                            href={path("trades", { id: m.trade_id })}
-                            name={
-                              team(m.from_team_id).name +
-                              " → " +
-                              team(m.to_team_id).name
-                            }
-                            sub={date(m.executed_at)}
-                          />
-                        ))
-                      ) : (
-                        <Empty />
-                      )
-                    }
-                  </Data>
-                </Panel>
-                <Panel name="Season totals">
-                  <Data route={base + "/statistics"}>
-                    {(a) =>
-                      a.length ? (
-                        a.map((s) => (
-                          <Row
-                            key={s.season_id}
-                            name={s.season_id}
-                            sub={s.games + " games"}
-                            end={
-                              s.points +
-                              " PTS · " +
-                              s.rebounds +
-                              " REB · " +
-                              s.assists +
-                              " AST"
-                            }
-                          />
-                        ))
-                      ) : (
-                        <Empty />
-                      )
-                    }
-                  </Data>
-                </Panel>
+                  </Panel>
+                  <Panel name="Team history">
+                    {!x.memberships.length && <Empty />}
+                    {x.memberships.map((m) => (
+                      <Row
+                        key={m.id || m.team_name}
+                        name={m.team_name}
+                        sub={m.season_id}
+                        end={
+                          m.joined_on
+                            ? date(m.joined_on) +
+                              " – " +
+                              (m.left_on ? date(m.left_on) : "Present")
+                            : "Dates unavailable"
+                        }
+                      />
+                    ))}
+                  </Panel>
+                  <Panel name="Simulated moves">
+                    <Data route={base + "/history"}>
+                      {(h) =>
+                        h.simulated_moves.length ? (
+                          h.simulated_moves.map((m) => (
+                            <Row
+                              key={m.trade_id}
+                              href={path("trades", { id: m.trade_id })}
+                              name={
+                                team(m.from_team_id).name +
+                                " → " +
+                                team(m.to_team_id).name
+                              }
+                              sub={date(m.executed_at)}
+                            />
+                          ))
+                        ) : (
+                          <Empty />
+                        )
+                      }
+                    </Data>
+                  </Panel>
+                  <Panel name="Season totals">
+                    <Data route={base + "/statistics"}>
+                      {(a) =>
+                        a.length ? (
+                          a.map((s) => (
+                            <div key={s.season_id} className="boxscore">
+                              <strong>{s.season_id}</strong>
+                              {["games", "points", "rebounds", "assists"].map(
+                                (k) => (
+                                  <span key={k}>
+                                    {k}
+                                    <b>{s[k]}</b>
+                                  </span>
+                                ),
+                              )}
+                            </div>
+                          ))
+                        ) : (
+                          <Empty />
+                        )
+                      }
+                    </Data>
+                  </Panel>
+                </div>
               </>
             );
           if (page === "trades") return <Trade x={x} />;
           return (
             <Panel name={page === "contracts" ? "Contract #" + id : pick(x)}>
-              <Rows type={page} data={[x]} />
+              {page === "contracts" ? (
+                <Row
+                  item={team(x.signing_team_id)}
+                  href={path("teams", {
+                    id: x.signing_team_id,
+                    tab: "Contracts",
+                  })}
+                  sub={
+                    "Signing team · " +
+                    (x.free_agency_type || "Agency unclassified")
+                  }
+                  end={cash(
+                    x.salaries?.find((s) => s.season_id === season)?.salary,
+                  )}
+                />
+              ) : (
+                <div className="ownership">
+                  {[
+                    ["Original", x.original_team_id],
+                    ["Imported", x.real_team_id],
+                    ["Current", x.current_team_id],
+                  ].map(([label, n]) => (
+                    <Row
+                      key={label}
+                      item={team(n)}
+                      href={path("teams", { id: n, tab: "Draft picks" })}
+                      sub={label + " owner"}
+                    />
+                  ))}
+                </div>
+              )}
               <p>
                 Source · {x.source} / {date(x.retrieved_on)}
               </p>
@@ -826,13 +1051,32 @@ function Preview({ body, existing = false }) {
       action === "save"
         ? request("/trades", {}, body)
         : request("/trades/" + id + "/" + action, {}, undefined, "POST"),
-    onSuccess: (x) => (location.href = path("trades", { id: x.id })),
+    onSuccess: (x) =>
+      success(path("trades", { id: x.id }), "Trade " + x.status),
   });
   return (
     <Panel name="Trade review">
       <Data route="/trades/preview" body={body}>
         {(p) => (
           <>
+            <div className="reviewLabel">
+              <span
+                className={
+                  "pill " +
+                  (demo ? "proposed" : p.valid ? "completed" : "cancelled")
+                }
+              >
+                {demo
+                  ? "Illustration"
+                  : p.valid
+                    ? "Valid proposal"
+                    : "Review required"}
+              </span>
+              <b>
+                Players · {body.players.length} &nbsp; Picks ·{" "}
+                {body.picks.length}
+              </b>
+            </div>
             {p.teams.some((t) => t.projected_payroll != null) && (
               <AmountBars
                 items={p.teams.flatMap((t) => [
@@ -847,28 +1091,30 @@ function Preview({ body, existing = false }) {
                 ])}
               />
             )}
-            {p.teams.map((t) => (
-              <Row
-                key={t.team.id}
-                item={t.team}
-                name={t.team.name}
-                sub={
-                  <>
-                    Roster {t.current_roster} →{" "}
-                    {t.projected_roster ?? "Unavailable"}
-                    <br />
-                    Incoming {cash(t.incoming_known_salary)} · Outgoing{" "}
-                    {cash(t.outgoing_known_salary)}
-                    <br />
-                    Payroll {cash(t.current_payroll)} →{" "}
-                    {cash(t.projected_payroll)}
-                    <br />
-                    Cap space {cash(t.current_cap_space)} →{" "}
-                    {cash(t.projected_cap_space)}
-                  </>
-                }
-              />
-            ))}
+            <div className="impact">
+              {p.teams.map((t) => (
+                <Row
+                  key={t.team.id}
+                  item={t.team}
+                  name={t.team.name}
+                  sub={
+                    <>
+                      Roster {t.current_roster} →{" "}
+                      {t.projected_roster ?? "Unavailable"}
+                      <br />
+                      Incoming {cash(t.incoming_known_salary)} · Outgoing{" "}
+                      {cash(t.outgoing_known_salary)}
+                      <br />
+                      Payroll {cash(t.current_payroll)} →{" "}
+                      {cash(t.projected_payroll)}
+                      <br />
+                      Cap space {cash(t.current_cap_space)} →{" "}
+                      {cash(t.projected_cap_space)}
+                    </>
+                  }
+                />
+              ))}
+            </div>
             {[...p.violations, ...p.warnings].map((v, i) => (
               <p className="warning" key={i}>
                 {v}
@@ -876,13 +1122,18 @@ function Preview({ body, existing = false }) {
             ))}
             <p>{p.note}</p>
             <button
-              disabled={demo || !p.valid || mutation.isPending}
-              onClick={() => {
+              disabled={
+                demo ||
+                !p.valid ||
+                mutation.isPending ||
+                mutation.error?.status === 409
+              }
+              onClick={async () => {
                 if (
                   !existing ||
-                  confirm(
+                  (await ask(
                     "Execute this simulated trade? Completed trades are permanent.",
-                  )
+                  ))
                 )
                   mutation.mutate(existing ? "execute" : "save");
               }}
@@ -895,8 +1146,8 @@ function Preview({ body, existing = false }) {
       {existing && (
         <button
           disabled={demo || mutation.isPending}
-          onClick={() =>
-            confirm("Cancel this proposal?") && mutation.mutate("cancel")
+          onClick={async () =>
+            (await ask("Cancel this proposal?")) && mutation.mutate("cancel")
           }
         >
           Cancel proposal
@@ -917,7 +1168,10 @@ function Trade({ x }) {
   return (
     <>
       <Panel name={"Trade #" + x.id + " · " + x.status}>
-        <p>{x.executed_at || x.created_at}</p>
+        <p>
+          <CalendarDays size={15} /> {x.executed_at ? "Executed" : "Created"} ·{" "}
+          {(x.executed_at || x.created_at)?.replace("T", " ")}
+        </p>
         {[...x.players, ...x.picks].map((m, i) => (
           <Row
             key={i}
@@ -941,8 +1195,8 @@ function Trade({ x }) {
 }
 function Machine() {
   const { list, team, season } = useContext(Context);
-  const [ids, set] = useState(list.slice(0, 2).map((t) => t.id));
-  const [moves, change] = useState({});
+  const { ids, moves, move, controls, source, target, update } =
+    useTradeBuilder(list, season);
   const body = { season_id: season, players: [], picks: [] };
   for (const [key, dest] of Object.entries(moves)) {
     const [kind, from, asset] = key.split(":");
@@ -953,10 +1207,7 @@ function Machine() {
         to_team_id: dest,
       });
   }
-  function update(a) {
-    set(a);
-    change({});
-  }
+
   if (list.length < 2)
     return <p>Import at least two teams to build a trade.</p>;
   return (
@@ -999,12 +1250,38 @@ function Machine() {
         )}
       </form>
       <p>
-        Choose a destination for each outgoing asset. Changing teams clears
+        Drag assets to a team or select their destination. Changing teams clears
         selections.
       </p>
-      <div className="columns">
+      {controls}
+      <div className="deal">
+        <ArrowLeftRight size={17} />
+        <b>{ids.length} teams</b>
+        <span>
+          {body.players.length}{" "}
+          {body.players.length === 1 ? "player" : "players"} ·{" "}
+          {body.picks.length} {body.picks.length === 1 ? "pick" : "picks"}
+        </span>
+        <button
+          disabled={!Object.values(moves).some(Boolean)}
+          onClick={() => update(ids)}
+        >
+          <RotateCcw size={14} />
+          Reset
+        </button>
+      </div>
+      <div className="sides">
         {ids.map((n) => (
-          <Panel key={n} name={team(n).name}>
+          <Panel
+            key={n}
+            {...target(n)}
+            name={
+              <>
+                <Portrait item={team(n)} />
+                {team(n).name}
+              </>
+            }
+          >
             {["players", "picks"].map((kind) => (
               <Data
                 key={kind}
@@ -1025,22 +1302,23 @@ function Machine() {
                       return (
                         <Row
                           key={key}
+                          {...source(key)}
+                          item={x.name ? x : team(x.original_team_id)}
                           name={name}
                           sub={x.name ? cash(x.salary) : "Draft asset"}
                           end={
                             <select
+                              className={moves[key] ? "moving" : ""}
                               aria-label={"Send " + name}
                               value={moves[key] || 0}
-                              onChange={(e) =>
-                                change({ ...moves, [key]: +e.target.value })
-                              }
+                              onChange={(e) => move(key, +e.target.value)}
                             >
                               <option value={0}>Keep</option>
                               {ids
                                 .filter((j) => j !== n)
                                 .map((j) => (
                                   <option key={j} value={j}>
-                                    {team(j).abbreviation}
+                                    → {team(j).abbreviation}
                                   </option>
                                 ))}
                             </select>
@@ -1070,8 +1348,8 @@ function Admin() {
     <>
       {tabs(["Players", "Contracts"])}
       <p className="warning">
-        Trusted classroom only. The API has no authentication.{" "}
-        {demo && "Demo mode is read-only."}
+        <TriangleAlert size={16} /> Trusted classroom only. The API has no
+        authentication. {demo && "Demo mode is read-only."}
       </p>
       <form
         onSubmit={(e) => {
@@ -1086,8 +1364,14 @@ function Admin() {
           Record ID
           <input required type="number" min="1" name="record" />
         </label>
-        <button>Load record</button>
-        <a href={path(page, { tab: q.tab || "Players" })}>New record</a>
+        <button>
+          <Search size={16} />
+          Load record
+        </button>
+        <a href={path(page, { tab: q.tab || "Players" })}>
+          <Plus size={16} />
+          New record
+        </a>
       </form>
       {id ? (
         <Data route={route + "/" + id}>
@@ -1139,7 +1423,10 @@ function Editor({ kind, record }) {
         !body ? "DELETE" : id ? "PATCH" : "POST",
       ),
     onSuccess: (x, body) =>
-      (location.href = body ? path(kind, { id: x.id || id }) : path(kind)),
+      success(
+        body ? path(kind, { id: x.id || id }) : path(kind),
+        body ? "Record saved" : "Record deleted",
+      ),
   });
   const number = (k) =>
     k.includes("id") ||
@@ -1163,11 +1450,25 @@ function Editor({ kind, record }) {
   }
   return (
     <Panel name={id ? "Edit #" + id : "Create record"}>
-      <form onSubmit={submit}>
+      <form className="editor" onSubmit={submit}>
         {fields.map((k) => (
           <label key={k}>
-            {k.replaceAll("_", " ")}
+            {{
+              id: "Player ID",
+              search: "Search " + page,
+              sort: "Sort by",
+              through: "Through date",
+              player_id: "Player ID",
+              team_id: "Team",
+              signing_team_id: "Signing team ID",
+              height_inches: "Height (in)",
+              weight_lbs: "Weight (lb)",
+            }[k] || k.replaceAll("_", " ")}
+            {(contract ? k !== "free_agency_type" : ["name", "id"].includes(k))
+              ? " *"
+              : ""}
             <input
+              placeholder={k === "free_agency_type" ? "UFA or RFA" : undefined}
               required={
                 contract ? k !== "free_agency_type" : ["name", "id"].includes(k)
               }
@@ -1188,11 +1489,12 @@ function Editor({ kind, record }) {
         ))}
         {contract && (
           <div className="full">
+            <h3>Annual salaries</h3>
             {salary.map((s, i) => (
               <div className="row" key={i}>
                 {["season_id", "salary"].map((k) => (
                   <label key={k}>
-                    {k}
+                    {k === "season_id" ? "Season year" : "Salary (USD)"}
                     <input
                       required
                       type={k === "salary" ? "text" : "number"}
@@ -1224,20 +1526,25 @@ function Editor({ kind, record }) {
             </button>
           </div>
         )}
-        <button disabled={demo || mutation.isPending}>Save record</button>
-        {!!id && (
-          <button
-            type="button"
-            className="danger"
-            disabled={demo || mutation.isPending}
-            onClick={() =>
-              confirm("Delete record #" + id + " permanently?") &&
-              mutation.mutate(undefined)
-            }
-          >
-            Delete
+        <div className="full editActions">
+          <button disabled={demo || mutation.isPending}>
+            <Save size={16} />
+            Save record
           </button>
-        )}
+          {!!id && (
+            <button
+              type="button"
+              className="danger"
+              disabled={demo || mutation.isPending}
+              onClick={async () =>
+                (await ask("Delete record #" + id + " permanently?")) &&
+                mutation.mutate(undefined)
+              }
+            >
+              Delete
+            </button>
+          )}
+        </div>
       </form>
       <Failure error={mutation.error} />
     </Panel>

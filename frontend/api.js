@@ -1,4 +1,3 @@
-import { mock } from "./demo";
 export const demo = new URLSearchParams(location.search).has("demo");
 const base =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
@@ -11,6 +10,7 @@ export async function request(
   if (demo) {
     if (method !== "GET" && path != "/trades/preview")
       throw Error("Demo mode is read-only.");
+    const { mock } = await import("./demo");
     return mock(path, params, body);
   }
   const query = new URLSearchParams(

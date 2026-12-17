@@ -18,6 +18,12 @@ try {
       "players&id=1",
       "teams&id=1",
       "teams&id=1&tab=Payroll",
+      "teams&id=1&tab=Contracts",
+      "teams&id=1&tab=Draft+picks",
+      "teams&id=1&tab=Trades",
+      "players&search=missing",
+      "admin&id=1",
+      "admin&tab=Contracts",
       "contracts",
       "contracts&id=1",
       "contracts&team_id=1",
@@ -39,10 +45,21 @@ try {
       await p.goto("http://localhost:5286/?demo=1&page=" + page);
       await p.waitForSelector("section,form");
       await p.waitForFunction(() => !document.querySelector("[role=status]"));
+      if (width === 375 && page === "teams") {
+        await p.getByRole("button", { name: "Menu" }).click();
+        await p.waitForSelector("aside button:focus");
+        await p.keyboard.press("Escape");
+        await p.waitForSelector("nav button:focus");
+      }
+      if (page === "players&id=1") await p.locator(".boxscore").waitFor();
+      if (page === "players&search=missing")
+        await p.getByText("No matching records").waitFor();
       if (page === "machine") {
         await p.getByLabel("Send Marcus Reed").selectOption("2");
         await p.getByText("Trade review").waitFor();
         assert(await p.getByText("Save proposal").isDisabled());
+        await p.getByRole("button", { name: "Reset" }).click();
+        await p.getByText("Trade review").waitFor({ state: "hidden" });
       }
       if (page.startsWith("contracts&") && !page.includes("&id="))
         assert.equal(

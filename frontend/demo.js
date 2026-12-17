@@ -9,6 +9,7 @@ export const teams = [
 ].map((name, i) => ({
   name,
   id: i + 1,
+  city: name.split(" ")[0],
   abbreviation: ["BOS", "DEN", "PHX", "MIA", "DAL", "CHI"][i],
   conference: [0, 3, 5].includes(i) ? "East" : "West",
   division: [
@@ -115,7 +116,9 @@ export function mock(path, q, body) {
     const moves = [...body.players, ...body.picks];
     return {
       valid: false,
-      warnings: ["Sample assets only. Connect the API to validate and save."],
+      warnings: [
+        "Illustrative totals from fictional rosters. Connect the API for trade validation and saving.",
+      ],
       violations: [],
       teams: teams
         .filter((t) =>
@@ -123,11 +126,35 @@ export function mock(path, q, body) {
         )
         .map((team) => {
           const pay = dashboard.payroll[team.id - 1];
+          // Isolated demo fixtures use whole USD. Live responses always come from FastAPI.
+          const outgoing = body.players.filter(
+            (m) => m.from_team_id === team.id,
+          );
+          const incoming = body.players.filter((m) => m.to_team_id === team.id);
+          const value = (id) => players.find((p) => p.id === id)?.salary;
+          const known = (assets) =>
+            assets.reduce((sum, m) => sum + Number(value(m.asset_id) ?? 0), 0);
+          const complete =
+            pay.known_salaries === pay.roster_size &&
+            [...incoming, ...outgoing].every((m) => value(m.asset_id) != null);
+          const projected =
+            Number(pay.known_payroll) + known(incoming) - known(outgoing);
           return {
             team,
-            current_roster: 2,
+            current_roster: pay.roster_size,
+            projected_roster:
+              pay.roster_size + incoming.length - outgoing.length,
+            incoming_known_salary: String(known(incoming)),
+            outgoing_known_salary: String(known(outgoing)),
             current_payroll: pay.known_payroll,
-            current_cap_space: pay.simplified_cap_space,
+            current_cap_space:
+              pay.known_salaries === pay.roster_size
+                ? pay.simplified_cap_space
+                : null,
+            projected_payroll: complete ? String(projected) : null,
+            projected_cap_space: complete
+              ? String(Number(pay.salary_cap) - projected)
+              : null,
           };
         }),
     };
@@ -165,9 +192,18 @@ export function mock(path, q, body) {
     if (kind === "players")
       data = {
         ...person,
+        country: ["USA", "Canada", "France", "Australia"][id % 4],
+        birth_date: 1995 + id + "-03-12",
+        draft_year: 2014 + id,
+        height_inches: { G: 75, F: 80, C: 83 }[person.position],
+        weight_lbs: 190 + id * 3,
         contracts: [contracts[id - 1]],
         memberships: [
-          { team_name: teams[person.team_id - 1].name, season_id: 2026 },
+          {
+            team_name: teams[person.team_id - 1].name,
+            season_id: 2026,
+            joined_on: "2026-07-01",
+          },
         ],
       };
     if (sub)
@@ -177,7 +213,15 @@ export function mock(path, q, body) {
         contracts: contracts.filter((c) => c.signing_team_id === id),
         "draft-picks": picks.filter((p) => p.current_team_id === id),
         trades: trades.filter((t) => t.teams.some((x) => x.id === id)),
-        statistics: [],
+        statistics: [
+          {
+            season_id: 2026,
+            games: 21 - ((id * 3) % 7),
+            points: 500 - id * 26,
+            rebounds: 42 + ((id * 49) % 150),
+            assists: 146 - ((id * 37) % 125),
+          },
+        ],
         history: { simulated_moves: [] },
       }[sub];
   }

@@ -89,6 +89,7 @@ export function Payroll({ rows, team, link, summary = false }) {
                 t.roster_size +
                 " salaries known"
               }
+              title={t.name + " · " + format(t.known_payroll)}
               onClick={() => select(t.team_id)}
             >
               {t.known_payroll == null ? (
